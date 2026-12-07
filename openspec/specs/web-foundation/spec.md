@@ -15,9 +15,17 @@ The web client SHALL answer four kinds of path:
 | Path | Screen | Level-1 heading |
 |---|---|---|
 | `/` | project selection, Screen 1 (`project-picker`) | «Elige un proyecto para explorar» |
-| `/p/{projectId}` | project query, Screen 2 (`ask-page`) | the project's name, or the `projectId` when it is not a sample project |
-| `/p/{projectId}/impact` | impact of a change, Screen 3 (`impact-page`) | the project's name, or the `projectId` when it is not a sample project |
+| `/p/{projectId}` | project query, Screen 2 (`ask-page`) | the project's name, or the `projectId` when the API cannot describe it (see below) |
+| `/p/{projectId}/impact` | impact of a change, Screen 3 (`impact-page`) | the project's name, or the `projectId` when the API cannot describe it (see below) |
+| `/p/{projectId}` or `/p/{projectId}/impact` of a project the API does not have | not found | «Página no encontrada» |
 | any other path | not found | «Página no encontrada» |
+
+A `projectId` of the sample-project constant SHALL be shown without asking the API. Any other
+`projectId` SHALL be looked up with `GET /api/projects/{projectId}` (`http-project`) before its screen is
+shown, with a status line «Cargando proyecto…» meanwhile: a `404 PROJECT_NOT_FOUND` SHALL show the
+not-found screen; a `200` SHALL show the screen with the project's name, language, framework and edge
+count; any other failure SHALL show the screen titled with the `projectId`, as when the lookup did not
+exist (final-delivery review).
 
 Screen 1 and the not-found screen SHALL render a banner landmark with the text «CODEMIND» and the tagline
 «Comprensión de repositorios con evidencia verificable», and one main landmark holding the level-1
@@ -35,6 +43,34 @@ SHALL be rendered under the app's error screen (`project-picker`, "App error scr
 - **THEN** before the click the level-1 heading is «Página no encontrada» and the banner shows «CODEMIND»
   and «Comprensión de repositorios con evidencia verificable», and after it the level-1 heading is «Elige
   un proyecto para explorar»
+
+#### Scenario: An unknown project id shows the not-found screen on Screens 2 and 3
+
+- **GIVEN** the routes of the web client mounted in a memory router, and `fetch` answering `404` with
+  `PROJECT_NOT_FOUND`
+- **WHEN** the initial path is `/p/00000000-0000-0000-0000-000000000000`, and again
+  `/p/00000000-0000-0000-0000-000000000000/impact`
+- **THEN** each shows the level-1 heading «Página no encontrada» and no text of the id, and the only
+  request was `GET /api/projects/00000000-0000-0000-0000-000000000000`
+
+#### Scenario: A project of your own is shown by its name
+
+- **GIVEN** `fetch` answering `200` with `{ id, name: 'mi-repo', language: 'typescript', framework: null,
+  edgeCount: 12 }`
+- **WHEN** the initial path is that project's Screen 2
+- **THEN** the level-1 heading is «mi-repo» and the project bar shows «TypeScript · 12 aristas»
+
+#### Scenario: A sample project is not looked up in the API
+
+- **GIVEN** `fetch` replaced by a double that records every request
+- **WHEN** the initial path is `/p/a794456d-6d1b-5b55-a360-13fec83dc7bc`
+- **THEN** the level-1 heading is «acme-shop» and no request to `/api/projects/` was sent
+
+#### Scenario: A project that cannot be looked up is still shown by its id
+
+- **GIVEN** `fetch` answering `500` with a body that is not the API's
+- **WHEN** the initial path is the Screen 2 of a project outside the sample constant
+- **THEN** the level-1 heading is that project's id
 
 #### Scenario: The development server serves the three paths
 

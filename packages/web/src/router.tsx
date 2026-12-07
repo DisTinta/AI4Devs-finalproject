@@ -5,6 +5,9 @@ import { ImpactPage } from './pages/ImpactPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ProjectPickerPage } from './pages/ProjectPickerPage';
 import { RouteErrorPage } from './pages/RouteErrorPage';
+import { useProjectLookup } from './pages/useProjectLookup';
+import { PageFrame } from './components/PageFrame';
+import type { ProjectResponse } from './services/api-client';
 
 /**
  * Screen 2 for the `projectId` of its path, keyed by that id: going from one project to another remounts
@@ -13,7 +16,7 @@ import { RouteErrorPage } from './pages/RouteErrorPage';
  */
 function ProjectQueryRoute(): ReactElement {
   const { projectId = '' } = useParams();
-  return <AskPage key={projectId} projectId={projectId} />;
+  return <ProjectRoute key={projectId} projectId={projectId} screen={AskPage} />;
 }
 
 /**
@@ -23,7 +26,37 @@ function ProjectQueryRoute(): ReactElement {
  */
 function ProjectImpactRoute(): ReactElement {
   const { projectId = '' } = useParams();
-  return <ImpactPage key={projectId} projectId={projectId} />;
+  return <ProjectRoute key={projectId} projectId={projectId} screen={ImpactPage} />;
+}
+
+/** Props of {@link ProjectRoute}. */
+interface ProjectRouteProps {
+  /** The project id of the path. */
+  projectId: string;
+  /** The screen shown for an existing project. */
+  screen: (props: { projectId: string; project?: ProjectResponse }) => ReactElement;
+}
+
+/**
+ * The screen of a project path once its project is known (final-delivery review): a project the API does
+ * not have shows the not-found screen; while a project outside the sample constant is looked up, a status
+ * line; otherwise the screen, with the project the API described when there is one.
+ */
+function ProjectRoute({ projectId, screen: Screen }: ProjectRouteProps): ReactElement {
+  const lookup = useProjectLookup(projectId);
+  if (lookup.status === 'not-found') {
+    return <NotFoundPage />;
+  }
+  if (lookup.status === 'loading') {
+    return (
+      <PageFrame>
+        <p role="status" className="text-sm text-ink-muted">
+          Cargando proyecto…
+        </p>
+      </PageFrame>
+    );
+  }
+  return <Screen projectId={projectId} project={lookup.status === 'found' ? lookup.project : undefined} />;
 }
 
 /**

@@ -7,7 +7,9 @@ import type {
   HealthResponse,
   ImpactRequest,
   ImpactResponse as ClientImpactResponse,
+  ProjectResponse as ClientProjectResponse,
 } from '../../../packages/web/src/services/api-client';
+import type { ProjectResponse as ApiProjectResponse } from '../../../packages/api/src/schemas/project';
 import type { ImpactBody, ImpactResponse as ApiImpactResponse } from '../../../packages/api/src/schemas/impact';
 import type { AskBody, AskResponse as ApiAskResponse } from '../../../packages/api/src/schemas/ask';
 import type { ErrorBody, healthResponseSchema } from '../../../packages/api/src/schemas/common';
@@ -29,6 +31,7 @@ describe('API types follow the API\'s schemas', () => {
     expectTypeOf<ImpactRequest>().toEqualTypeOf<ImpactBody>();
     expectTypeOf<ClientImpactResponse>().toEqualTypeOf<ApiImpactResponse>();
     expectTypeOf<ApiErrorBody>().toEqualTypeOf<ErrorBody>();
+    expectTypeOf<ClientProjectResponse>().toEqualTypeOf<ApiProjectResponse>();
     // Negative control: a client ask body with `question` renamed must be rejected. If the comparison
     // ever accepted it, this marker would be unused and the type check would fail.
     // @ts-expect-error the drifted body is not the API's ask body

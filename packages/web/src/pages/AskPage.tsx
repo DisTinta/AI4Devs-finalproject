@@ -5,6 +5,7 @@ import { validQuestion } from '../components/answer-display';
 import { LlmRequiredNotice } from '../components/LlmRequiredNotice';
 import { PageFrame } from '../components/PageFrame';
 import { projectHeadingOf } from '../components/project-display';
+import type { ProjectResponse } from '../services/api-client';
 import { ProjectBar } from '../components/ProjectBar';
 import { ProjectNav } from '../components/ProjectNav';
 import { QueryBox } from '../components/QueryBox';
@@ -18,6 +19,8 @@ import { useAsk, type AskState } from './useAsk';
 export interface AskPageProps {
   /** The project id of the path. */
   projectId: string;
+  /** The project as the API described it, for a project outside the sample-project constant. */
+  project?: ProjectResponse;
 }
 
 /**
@@ -97,8 +100,8 @@ function ResultArea({ state, hasSuggestions }: { state: AskState; hasSuggestions
  * @param props - The project id of the path.
  * @returns The project query page.
  */
-export function AskPage({ projectId }: AskPageProps): ReactElement {
-  const { title, detail } = projectHeadingOf(projectId);
+export function AskPage({ projectId, project }: AskPageProps): ReactElement {
+  const { title, detail } = projectHeadingOf(projectId, project);
   const placeholder = placeholderOf(title, detail);
   const suggestions = suggestedQuestionsOf(projectId);
   const { state, send } = useAsk(projectId);

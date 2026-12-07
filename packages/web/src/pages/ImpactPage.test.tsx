@@ -214,10 +214,12 @@ describe('Screen 3 frame and navigation', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('Screen 3 of a project outside the sample constant is shown by its id and leads back', async () => {
+  // Final-delivery review: the project is looked up in the API on each screen; the API cannot describe
+  // it here, so it is shown by its id.
+  it('Screen 3 of a project outside the sample constant that the API cannot describe is shown by its id and leads back', async () => {
     // Arrange
     const user = userEvent.setup();
-    const requests = stubFetch(neverAnswer);
+    const requests = stubFetch(() => Promise.resolve(new Response('', { status: 500 })));
     renderAt(`/p/${OTHER_PROJECT_ID}/impact`);
     const heading = await screen.findByRole('heading', { level: 1 });
     const headingBefore = heading.textContent;
@@ -232,7 +234,10 @@ describe('Screen 3 frame and navigation', () => {
     expect(arista).toBe(false);
     expect(screen.queryByRole('textbox', { name: 'Cambio' })).toBeNull();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(OTHER_PROJECT_ID);
-    expect(requests).toHaveLength(0);
+    expect(requests.map((request) => `${request.init?.method ?? 'GET'} ${String(request.url)}`)).toEqual([
+      `GET /api/projects/${OTHER_PROJECT_ID}`,
+      `GET /api/projects/${OTHER_PROJECT_ID}`,
+    ]);
   });
 
   it("Another project's Screen 3 starts empty", async () => {

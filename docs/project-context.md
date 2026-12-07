@@ -131,10 +131,16 @@ Verified against `package.json` (root and per package). If a command is not here
   workaround of `tests/support/jsdom-setup.ts` still holds. «comprobando…» while the first check runs,
   «listo» when it answers, and an alert with «Reintentar» when it does not (no automatic retry). In
   development `StrictMode` sends `/health` twice (the first is aborted).
+- Project paths (final-delivery review): `router.tsx` renders `<ProjectRoute key={projectId} …/>` for
+  Screens 2 and 3. A sample id is shown with no request; any other id is looked up once with
+  `GET /api/projects/{projectId}` (`pages/useProjectLookup.ts`, «Cargando proyecto…» meanwhile): `404
+  PROJECT_NOT_FOUND` → `NotFoundPage`; `200` → the screen gets `project` (name, stack, edges); any
+  other failure → the screen titled with the id, as before. Tests that render the routes at a non-sample
+  id therefore see that one `GET` first.
 - Screen 2 (DIS-65): the route renders `<AskPage key={projectId} …/>`, so another project remounts the
   page. `PageFrame` takes an optional `banner`; Screen 2 passes `ProjectBar` (back link «←», the project
-  name as `h1`, «PHP / Laravel · 170 aristas»; only the id for a project outside `SAMPLE_PROJECTS`) instead
-  of the CODEMIND header. No request on mount: `pages/useAsk.ts` calls `ask()` only when a question is
+  name as `h1`, «PHP / Laravel · 170 aristas»; only the id for a project outside `SAMPLE_PROJECTS` that the
+  API could not describe) instead of the CODEMIND header. No `ask` request on mount: `pages/useAsk.ts` calls `ask()` only when a question is
   sent (one at a time, no time limit, aborted on unmount), with the body `{ question }` only. The box
   checks 5–500 code points after trimming (`components/answer-display.ts`) before sending. The suggested
   questions are `SUGGESTED_QUESTIONS` (`packages/web/src/data/suggested-questions.ts`), written by hand

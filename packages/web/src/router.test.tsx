@@ -40,6 +40,77 @@ describe('Routes of the web client', () => {
   });
 });
 
+// Final-delivery review: a project outside the sample-project constant is looked up in the API, so an
+// unknown id shows the not-found screen and a project of one's own its name.
+describe('Projects outside the sample-project constant', () => {
+  const UNKNOWN_ID = '00000000-0000-0000-0000-000000000000';
+  const OWN_ID = '11111111-2222-4333-8444-555555555555';
+  const SAMPLE_ID = 'a794456d-6d1b-5b55-a360-13fec83dc7bc';
+
+  /** Stubs `fetch` with one response for `GET /api/projects/{id}` and records the requested URLs. */
+  function stubProjectLookup(status: number, body: unknown): string[] {
+    const urls: string[] = [];
+    vi.stubGlobal('fetch', (url: unknown, init?: RequestInit) => {
+      urls.push(`${init?.method ?? 'GET'} ${String(url)}`);
+      return Promise.resolve(new Response(JSON.stringify(body), { status }));
+    });
+    return urls;
+  }
+
+  const NOT_FOUND = { error: { code: 'PROJECT_NOT_FOUND', message: 'project not found', details: {} } };
+
+  it('An unknown project id shows the not-found screen on Screens 2 and 3', async () => {
+    for (const path of [`/p/${UNKNOWN_ID}`, `/p/${UNKNOWN_ID}/impact`]) {
+      // Arrange
+      const urls = stubProjectLookup(404, NOT_FOUND);
+
+      // Act
+      const { unmount } = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />);
+
+      // Assert
+      expect(await screen.findByRole('heading', { level: 1, name: 'Página no encontrada' })).toBeDefined();
+      expect(screen.queryByText(UNKNOWN_ID)).toBeNull();
+      expect(urls).toEqual([`GET /api/projects/${UNKNOWN_ID}`]);
+      unmount();
+    }
+  });
+
+  it('A project of your own is shown by its name', async () => {
+    // Arrange
+    stubProjectLookup(200, { id: OWN_ID, name: 'mi-repo', language: 'typescript', framework: null, edgeCount: 12 });
+
+    // Act
+    renderAt(`/p/${OWN_ID}`);
+
+    // Assert
+    expect(await screen.findByRole('heading', { level: 1, name: 'mi-repo' })).toBeDefined();
+    expect(screen.getByText('TypeScript · 12 aristas')).toBeDefined();
+  });
+
+  it('A sample project is not looked up in the API', async () => {
+    // Arrange
+    const urls = stubProjectLookup(500, {});
+
+    // Act
+    renderAt(`/p/${SAMPLE_ID}`);
+
+    // Assert
+    expect(await screen.findByRole('heading', { level: 1, name: 'acme-shop' })).toBeDefined();
+    expect(urls.filter((url) => url.includes('/api/projects/'))).toEqual([]);
+  });
+
+  it('A project that cannot be looked up is still shown by its id', async () => {
+    // Arrange
+    stubProjectLookup(500, 'not the API');
+
+    // Act
+    renderAt(`/p/${OWN_ID}`);
+
+    // Assert
+    expect(await screen.findByRole('heading', { level: 1, name: OWN_ID })).toBeDefined();
+  });
+});
+
 describe('Component test environment', () => {
   it('Leak check, step 1: the not-found screen is rendered first', async () => {
     // Arrange / Act

@@ -585,7 +585,7 @@ flowchart TB
     end
 
     subgraph api["API · Node 22 + Fastify"]
-        REST["REST: POST /ask · POST /impact · POST /index · GET /health<br/>OpenAPI + validación por esquema"]
+        REST["REST: POST /ask · POST /impact · POST /index · GET /projects/:id · GET /health<br/>OpenAPI + validación por esquema"]
         RATE["Rate limiting<br/>+ modo demo"]
         ORCH["Orquestador<br/>intención · plan · política"]
     end
@@ -673,7 +673,7 @@ flowchart TB
 | Componente | Tecnología | Responsabilidad |
 |---|---|---|
 | CLI | TypeScript + `commander` | `index`, `ask`, `impact`, `projects`, `drift` (F6, DIS-73) |
-| API | Node 22 + **Fastify** 5 + Zod | `POST /api/projects/{projectId}/ask`, `POST /api/projects/{projectId}/impact`, `POST /api/projects/{projectId}/index` (reindexado completo o incremental, DIS-9, DIS-10) y `GET /health`, validación por esquema, OpenAPI generado en `/docs` (DIS-76, DIS-78, DIS-95) |
+| API | Node 22 + **Fastify** 5 + Zod | `POST /api/projects/{projectId}/ask`, `POST /api/projects/{projectId}/impact`, `POST /api/projects/{projectId}/index` (reindexado completo o incremental, DIS-9, DIS-10), `GET /api/projects/{projectId}` (revisión final) y `GET /health`, validación por esquema, OpenAPI generado en `/docs` (DIS-76, DIS-78, DIS-95) |
 | Web | React 18 + TypeScript + **Vite** + Tailwind | Andamiaje, rutas y cliente tipado (DIS-58); selección de proyecto (DIS-60), consulta con panel de uso y estados (DIS-65, DIS-66), Pantalla 3 de impacto (DIS-14) y tasa de acierto de caché en el panel de uso (DIS-69) |
 | Orquestador | TypeScript | Clasifica intención, coordina el bucle, aplica política de seguridad |
 | **Analizador PHP** | **Tree-sitter** (`tree-sitter-php`) + reglas Laravel | Ficheros, clases, métodos, rutas, spans, llamadas |
@@ -721,7 +721,7 @@ AI4Devs-finalproject/
 │   │   ├── llm/                    #   cliente compatible OpenAI (Ollama o API alojada)
 │   │   └── git/                    #   historial y lectura del árbol con simple-git
 │   │
-│   ├── api/                        # Fastify: /ask, /impact, /index, /health, /docs, errores, límite por IP
+│   ├── api/                        # Fastify: /ask, /impact, /index, /projects/:id, /health, /docs, errores, límite por IP
 │   ├── cli/                        # projects · index · ask · impact · drift · db:seed · seed:build · cache:build · cache:embed · drift:build · verify
 │   └── web/                        # React + Vite + Tailwind: rutas, cliente tipado, Pantallas 1, 2 y 3
 │
@@ -1294,7 +1294,7 @@ Los tres índices HNSW existen desde DIS-13 (reconstruidos sobre `vector(768)` p
 
 La plantilla permite documentar como máximo tres endpoints. El contrato recoge los tres de producto: `POST /api/projects/{projectId}/index`, que volvió en la Entrega 3 (DIS-9, incremental desde DIS-10), `POST /api/projects/{projectId}/ask`, implementado en la Entrega 2 (DIS-78), y `POST /api/projects/{projectId}/impact`, implementado en la Entrega 3 (DIS-95).
 
-> **Alineado con el código (DIS-101, DIS-9).** La versión de la Entrega 1 publicaba `POST /api/projects/{projectId}/index` con un `jobId` que nadie podía consultar; DIS-101 lo quitó del contrato y DIS-9 lo devuelve con otra forma: **la API nunca recibe una ruta del sistema de ficheros: reindexa un proyecto creado por la CLI (`npm run cli -- index`, decisión PH-01 de DIS-51) desde su raíz guardada.** Crear proyectos sigue siendo solo de la CLI. El reindexado es **síncrono**: la petición no termina hasta que el grafo nuevo está guardado y la caché de respuestas del proyecto vaciada, y responde `202` con los contadores reales (desviación consciente de la regla de `docs/backend-standards.md` §6, que reserva `202` para trabajo asíncrono: el ticket fija `202`). Tampoco hay `GET /api/projects`: la web lee los proyectos de muestra de la constante `packages/web/src/data/sample-projects.ts`, que genera `seed:build`. La API expone además `GET /health` (estado del proceso, sin límite de peticiones) y la documentación OpenAPI generada desde los esquemas Zod en `/docs` (`/docs/json`), que quedan fuera del YAML para no pasar de los tres endpoints de la plantilla.
+> **Alineado con el código (DIS-101, DIS-9).** La versión de la Entrega 1 publicaba `POST /api/projects/{projectId}/index` con un `jobId` que nadie podía consultar; DIS-101 lo quitó del contrato y DIS-9 lo devuelve con otra forma: **la API nunca recibe una ruta del sistema de ficheros: reindexa un proyecto creado por la CLI (`npm run cli -- index`, decisión PH-01 de DIS-51) desde su raíz guardada.** Crear proyectos sigue siendo solo de la CLI. El reindexado es **síncrono**: la petición no termina hasta que el grafo nuevo está guardado y la caché de respuestas del proyecto vaciada, y responde `202` con los contadores reales (desviación consciente de la regla de `docs/backend-standards.md` §6, que reserva `202` para trabajo asíncrono: el ticket fija `202`). La web lee los proyectos de muestra de la constante `packages/web/src/data/sample-projects.ts`, que genera `seed:build`; desde la revisión de la entrega final, un id que no está en ella se consulta con `GET /api/projects/{projectId}` (nombre, lenguaje, *framework* y aristas, nunca la ruta del repositorio; `404 PROJECT_NOT_FOUND` si no existe), de modo que la web muestra «Página no encontrada» para un id desconocido y el nombre real de un proyecto propio. La API expone además `GET /health` (estado del proceso, sin límite de peticiones) y la documentación OpenAPI generada desde los esquemas Zod en `/docs` (`/docs/json`); estas tres rutas quedan fuera del YAML para no pasar de los tres endpoints de la plantilla, pero están en `/docs`.
 
 ```yaml
 openapi: 3.0.3

@@ -22,7 +22,7 @@ problemas conocidos) están en `docs/project-context.md` → Testing; la CI se d
 | Documentación | `npm run docs:coverage` | TypeDoc falla ante un export sin documentar | Solo en local |
 | Secretos | `gitleaks dir . --config .gitleaks.toml` (con gitleaks instalado) | `.gitleaks.toml`, `.gitleaksignore` | `CI` → `secrets` |
 | Accesibilidad | `npm run test:a11y` | `tests/a11y/smoke.a11y.test.tsx` (jsdom): axe sobre el documento entero en `/`, `/p/<id de acme-shop>` y una ruta desconocida de la tabla real de rutas, más un control negativo; el contraste lo comprueba `packages/web/src/theme.test.ts` (axe en jsdom no puede) | `Frontend`; `CI` → `quality` (la suite entera) |
-| Extremo a extremo | `npm run test:e2e` | `tests/e2e/`: `ask-flow`, `unknown`, `impact-flow` y `ask-page.a11y` (axe en Chromium a 320 y 1280 px), contra la API y la web que arranca la propia suite sobre la semilla, en modo evaluación (`playwright.config.ts`) | `CI` → `e2e`, sobre su propia base de datos `e2e` |
+| Extremo a extremo | `npm run test:e2e` | `tests/e2e/`: `ask-flow`, `unknown`, `unknown-project` (id de proyecto inexistente → «Página no encontrada», sin peticiones fallidas), `impact-flow` y `ask-page.a11y` (axe en Chromium a 320 y 1280 px), contra la API y la web que arranca la propia suite sobre la semilla, en modo evaluación (`playwright.config.ts`) | `CI` → `e2e`, sobre su propia base de datos `e2e` |
 
 ## Pirámide de tests
 
@@ -42,7 +42,7 @@ nivel unitario suma `tests/unit` (152) y los tests junto al código de `packages
 | Integración | 43 | `tests/integration/` |
 | Hooks del kit | 31 | `tests/harness/` |
 | Accesibilidad | 4 | `tests/a11y/` |
-| Extremo a extremo | 4 | `tests/e2e/` |
+| Extremo a extremo | 5 | `tests/e2e/` |
 
 Los totales cambian con cada ticket; vuelve a contar con la orden de arriba antes de citarlos.
 

@@ -40,14 +40,16 @@ Opening Screen 2 SHALL NOT send any request: the page calls the API only when a 
   and no element with role `alert`; exactly one element has role `status`, and its text is empty; and
   the double recorded no request
 
-#### Scenario: A project outside the sample constant is shown by its id
+#### Scenario: A project outside the sample constant that the API cannot describe is shown by its id
 
 - **GIVEN** the routes of the web client mounted in a memory router, and `fetch` replaced by a double
-  that records every request and never answers
+  that records every request and answers `500` with a body that is not the API's
 - **WHEN** the initial path is `/p/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f`
 - **THEN** the level-1 heading is «0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f»; the banner shows no language
   label and no text «aristas»; the main landmark holds the text field «Pregunta» and the button
-  «Preguntar», and no text «Prueba:» nor any other button; and the double recorded no request
+  «Preguntar», and no text «Prueba:» nor any other button; and the only request recorded is the lookup
+  `GET /api/projects/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f` (`web-foundation`, "Paths of the web client
+  and their screens")
 
 ### Requirement: Question box
 

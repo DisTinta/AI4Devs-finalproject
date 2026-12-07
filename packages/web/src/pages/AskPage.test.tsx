@@ -193,9 +193,12 @@ describe('Screen 2 frame and project bar', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('A project outside the sample constant is shown by its id', async () => {
+  // Final-delivery review: such a project is looked up in the API first (router.test.tsx covers a
+  // project the API describes and one it does not have); only when the API cannot describe it is it
+  // shown by its id.
+  it('A project outside the sample constant that the API cannot describe is shown by its id', async () => {
     // Arrange
-    const requests = stubFetch(neverAnswer);
+    const requests = stubFetch(() => Promise.resolve(new Response('', { status: 500 })));
 
     // Act
     renderAt(`/p/${OTHER_PROJECT_ID}`);
@@ -214,7 +217,9 @@ describe('Screen 2 frame and project bar', () => {
     expect(within(main).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
       'Preguntar',
     ]);
-    expect(requests).toHaveLength(0);
+    expect(requests.map((request) => `${request.init?.method ?? 'GET'} ${String(request.url)}`)).toEqual([
+      `GET /api/projects/${OTHER_PROJECT_ID}`,
+    ]);
   });
 });
 
