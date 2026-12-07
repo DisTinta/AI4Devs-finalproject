@@ -96,6 +96,27 @@ describe('How usage figures and notice details are written', () => {
     ]);
   });
 
+  // Final-delivery review: a cache hit sends no token, but that is not a saving of the context
+  // selection; the badge carries the stored answer's savings and says so, and the baseline line
+  // does not compare the baseline with this call's 0 tokens.
+  it('A cache hit writes the savings of the stored answer', () => {
+    // Arrange
+    const savings = [-41.1, 0, 20];
+
+    // Act
+    const badges = savings.map((savingsPct) => savingsBadge(savingsPct, true));
+    const line = baselineLine(7123, 0, true);
+
+    // Assert
+    expect(badges).toEqual([
+      { text: 'sin ahorro vs bruto en la respuesta original', saving: false },
+      { text: 'sin ahorro vs bruto en la respuesta original', saving: false },
+      { text: 'ahorro 20 % vs bruto en la respuesta original', saving: true },
+    ]);
+    expect(line).toBe(`7${NBSP}123 tokens sin selección de contexto; esta consulta se sirvió desde la caché, sin llamar al modelo`);
+    expect(line).not.toContain('→');
+  });
+
   // DIS-69 (change cache-hit-rate, specs/ask-page/spec.md).
   it('The project cache line is written with its counts', () => {
     // Arrange: (queries, cache hits, hit rate)

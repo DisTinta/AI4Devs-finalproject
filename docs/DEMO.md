@@ -366,9 +366,11 @@ HTTP 200
 
 > **Modo evaluación.** En modo evaluación cada pregunta contestada sale de las respuestas golden que cargó
 > `db:seed`, así que esta primera llamada ya es un acierto de caché: `cacheHit: true`, `costUsd: 0`,
-> `inputTokens: 0`. `savingsPct: 100` es el ahorro de una respuesta servida desde la caché frente a la
-> línea base guardada de contexto en bruto (`baselineTokens`, estimada como caracteres / 4). El ahorro
-> de una generación en vivo está medido en `readme.md` §2.6 (Tabla 1). Esta salida es anterior a DIS-69:
+> `inputTokens: 0`. `savingsPct` es el ahorro de la respuesta original guardada frente a su línea base de
+> contexto en bruto (`baselineTokens`, estimada como caracteres / 4), no el de esta llamada: con 0 tokens
+> de entrada siempre daría 100 % y atribuiría a la selección de contexto un ahorro que no hizo. En estos
+> repos pequeños es negativo (CODEMIND envió más tokens que el código crudo); el ahorro de una generación
+> en vivo está medido en `readme.md` §2.6 (Tabla 1). Esta salida es anterior a DIS-69:
 > hoy la respuesta lleva además `usage.projectCache` (ver el paso 5).
 
 ## Paso 2 — Abrir una evidencia
@@ -825,8 +827,10 @@ wireframes de `readme.md` §1.3 (`images/pantalla-1-seleccion.svg`, `images/pant
    con Intro o Espacio) se despliega el mismo fragmento que imprimió `npm run demo:excerpt` en el
    paso 2; al pulsarla otra vez se pliega.
 9. Debajo, el panel de uso: «Confianza» con su valor (0.71 con las respuestas golden de DIS-104; DIS-107 las regeneró el 2026-10-28 y esta cifra no se ha vuelto a capturar), los tokens («0 tokens»), el
-   coste («$0»), la latencia en milisegundos, «ahorro 100 % vs bruto», «caché ✓» y la línea base («7 123
-   tokens sin selección de contexto → 0 con CODEMIND»). En modo evaluación todas las preguntas sugeridas son aciertos de caché.
+   coste («$0»), la latencia en milisegundos, la insignia de ahorro de la respuesta original («sin ahorro
+   vs bruto en la respuesta original»: en estos repos pequeños CODEMIND envió más tokens que el código
+   crudo), «caché ✓» y la línea base («7 123 tokens sin selección de contexto; esta consulta se sirvió
+   desde la caché, sin llamar al modelo»). En modo evaluación todas las preguntas sugeridas son aciertos de caché.
    Bajo la línea base, la línea de la tasa de aciertos del proyecto (DIS-69), «Caché del proyecto: <tasa> %
    de aciertos (<aciertos> de <consultas> consultas)», o «Caché del proyecto: sin consultas» si el proyecto
    aún no tiene ninguna (ver el paso 5).

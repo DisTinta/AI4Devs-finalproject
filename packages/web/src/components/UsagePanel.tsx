@@ -49,7 +49,7 @@ function NextFigure({ children }: { children: string }): ReactElement {
  */
 export function UsagePanel({ confidence, usage }: UsagePanelProps): ReactElement {
   const headingId = useId();
-  const savings = savingsBadge(usage.savingsPct);
+  const savings = savingsBadge(usage.savingsPct, usage.cacheHit);
   return (
     <section aria-labelledby={headingId} className="mt-6 border-t border-border pt-2">
       <h2 id={headingId} className="sr-only">
@@ -76,7 +76,7 @@ export function UsagePanel({ confidence, usage }: UsagePanelProps): ReactElement
             )}
           </p>
         </div>
-        <p className="mt-2">{baselineLine(usage.baselineTokens, usage.inputTokens)}</p>
+        <p className="mt-2">{baselineLine(usage.baselineTokens, usage.inputTokens, usage.cacheHit)}</p>
         <p className="mt-1">{projectCacheLine(usage.projectCache)}</p>
       </div>
     </section>

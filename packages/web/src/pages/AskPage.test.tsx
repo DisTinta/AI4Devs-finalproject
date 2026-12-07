@@ -927,7 +927,7 @@ describe('Usage panel', () => {
         inputTokens: 0,
         outputTokens: 0,
         baselineTokens: 7_123,
-        savingsPct: 100,
+        savingsPct: -41.1,
         costUsd: 0,
         latencyMs: 12,
         cacheHit: true,
@@ -946,15 +946,16 @@ describe('Usage panel', () => {
       '0 tokens',
       '$0',
       '12 ms',
-      'ahorro 100 % vs bruto',
+      'sin ahorro vs bruto en la respuesta original',
       'caché ✓',
-      `7${NBSP}123 tokens sin selección de contexto → 0 con CODEMIND`,
+      `7${NBSP}123 tokens sin selección de contexto; esta consulta se sirvió desde la caché, sin llamar al modelo`,
       'Caché del proyecto: 100 % de aciertos (1 de 1 consulta)',
     ]);
     const ticks = textNodesWith(region, '✓');
     expect(ticks).toHaveLength(1);
     expect(ticks[0].parentElement?.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(text).not.toContain('sin caché');
+    expect(text).not.toContain('ahorro 100');
   });
 
   it('No saving is not shown as a saving', async () => {

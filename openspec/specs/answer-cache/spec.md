@@ -127,8 +127,9 @@ the usage of this call instead of the stored one:
 - `inputTokens` 0, `outputTokens` 0 and `costUsd` 0;
 - `generation` `{ inputTokens: 0, outputTokens: 0, costUsd: 0 }` and `verification`
   `{ calls: 0, cacheHits: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: 0 }`;
-- `baselineTokens` and `baselineEstimator` the stored ones, and `savingsPct` computed as for any answer
-  with 0 input tokens against that baseline (100 when the baseline is above 0, 0 otherwise);
+- `baselineTokens`, `baselineEstimator` and `savingsPct` the stored ones: the savings of the stored answer
+  against its baseline, never savings computed at this call's 0 input tokens, which would always read 100
+  and credit the context selection with a saving it did not make (final-delivery review);
 - `latencyMs` the latency of this call (`explain`, "Answer usage");
 - `cacheHit` `true`.
 
@@ -142,10 +143,12 @@ that `UNKNOWN` with `events: []` and, as any `UNKNOWN`, no `usage`.
   `baselineTokens` 40 000 and `savingsPct` 90
 - **WHEN** it is answered as a hit with a latency of 7 ms, and again with the stored `baselineTokens` 0
 - **THEN** the first usage is exactly `{ inputTokens: 0, outputTokens: 0, baselineTokens: 40000,
-  baselineEstimator: 'chars-div-4', savingsPct: 100, costUsd: 0, latencyMs: 7, cacheHit: true,
+  baselineEstimator: 'chars-div-4', savingsPct: 90, costUsd: 0, latencyMs: 7, cacheHit: true,
   generation: { inputTokens: 0, outputTokens: 0, costUsd: 0 }, verification: { calls: 0, cacheHits: 0,
   inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: 0 } }` and the second has `baselineTokens` 0
   and `savingsPct` 0
+- **AND** a stored answer with 10 050 input tokens, `baselineTokens` 7 123 and `savingsPct` -41.1 is
+  answered as a hit with `inputTokens` 0 and `savingsPct` -41.1
 - **AND** both answers have the stored `answer`, `statements`, `evidence`, `priorClaims`, `confidence`
   and `persisted: true`, and `events: []`
 
