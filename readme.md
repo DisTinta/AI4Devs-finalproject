@@ -520,7 +520,7 @@ La receta paso a paso, igual en PowerShell y en Bash, está en [`docs/DEMO.md` �
 
 #### Pasar los tests
 
-`npm test` ejecuta toda la suite de Vitest (unitarios e integración). Sin base de datos de pruebas, los tests de integración se saltan con un aviso y el resto pasa: **2 443 pasan y 301 se saltan** ([2.6](#26-tests)). Para pasarlos todos (**2 796**), crea una base de datos propia para los tests, **nunca la que sembró `npm run up`**, y pásala en el propio comando: la suite no lee `.env`.
+`npm test` ejecuta la suite del producto (unitarios, componentes web e integración) en Windows, macOS o Linux. Los tests de los hooks del kit (`tests/harness`) prueban la herramienta de trabajo, no CODEMIND, y necesitan Bash 5, GNU `timeout` y `jq`: van aparte, en `npm run test:harness` (y en CI). Sin base de datos de pruebas, los tests de integración se saltan con un aviso y el resto pasa: **2 165 pasan y 301 se saltan** ([2.6](#26-tests)). Para pasarlos todos (**2 518**), crea una base de datos propia para los tests, **nunca la que sembró `npm run up`**, y pásala en el propio comando: la suite no lee `.env`.
 
 ```shell
 docker compose exec postgres createdb -U codemind codemind_test
@@ -959,14 +959,14 @@ Los tests forman parte de la **definición de hecho de cada ticket**, no de una 
 | Unitarios | **Vitest** | Context Engine (presupuesto respetado, ranking), verificador de evidencias, reglas de tipado hecho/inferencia, confianza, caché, impacto, deriva, reindexado, analizadores PHP y TypeScript, API y componentes web (RTL + jsdom) |
 | Integración | Vitest + PostgreSQL en contenedor | Indexado de `acme-shop` y `task-api`, reindexado, travesía del grafo, impacto y deriva, `/ask`, `/impact`, `/index` y `/health`, migraciones reversibles, git real en repositorios temporales |
 | Accesibilidad | axe-core + jsdom (`npm run test:a11y`) | Cada ruta de la web sin violaciones de axe: selección de proyecto, consulta e impacto (`project-picker`, `ask-page`, `impact-page`; DIS-58) |
-| Hooks del kit | Vitest (`tests/harness`) | Los hooks de `.claude/hooks/` y el modo autónomo (DIS-106); en CI, dentro de `quality` |
+| Hooks del kit | Vitest (`npm run test:harness`) | Los hooks de `.claude/hooks/` y el modo autónomo (DIS-106). Fuera de `npm test`, porque prueban la herramienta y no el producto, y necesitan Bash 5, GNU `timeout` y `jq` (macOS trae Bash 3.2 sin `timeout`); en CI, dentro de `quality` (Ubuntu) |
 | Cobertura (informativa) | V8 (`npm run test:coverage`) | Resumen por paquete, sin umbral: la puerta es la mutación ([`docs/TESTING.md`](docs/TESTING.md#cobertura), DIS-77) |
 | **Mutación** | **Stryker** | Que los tests detecten cambios en el código de los caminos críticos; umbral de rotura 80 |
 | **E2E** | **Playwright** (`npm run test:e2e`) | El flujo elegir proyecto → preguntar → evidencia y coste, el caso `UNKNOWN`, el informe de impacto y axe a 320 y 1280 px sobre la pantalla 2, con la API y la web arrancadas por la suite sobre la semilla (DIS-75) |
 | **Prueba de humo** | `npm run verify` | Cada golden de `acme-shop` y de `task-api` comparada por estructura con la respuesta servida, sin LLM (DIS-44) |
 | Estáticos | ESLint + `tsc --noEmit` | En CI |
 
-**Estado medido (04-11-2026).** `npx vitest run` en local (todos los proyectos de Vitest, incluidos los tests de los hooks del kit) con la base de datos de pruebas `codemind_test` (`docs/TESTING.md`): **2 796 tests en 267 ficheros, todos en verde**, sin ninguno saltado. Sin `DATABASE_URL`: 235 ficheros pasan y 32 se saltan; **2 443 tests pasan** y 301 se saltan (los de integración, que necesitan base de datos; en CI corren con PostgreSQL). Mutación: **93,76 %** en el último job `mutation` de CI en `final-project-CRN` (incremental); la última pasada completa, en local con DIS-69, dio 92,76 %.
+**Estado medido (07-12-2026).** `npm test` en local con la base de datos de pruebas `codemind_test` (`docs/TESTING.md`): **2 518 tests en 236 ficheros, todos en verde**, sin ninguno saltado. Sin `DATABASE_URL`: 204 ficheros pasan y 32 se saltan; **2 165 tests pasan** y 301 se saltan (los de integración, que necesitan base de datos; en CI corren con PostgreSQL). Aparte, `npm run test:harness` ejecuta los **280 tests de los hooks del kit** (31 ficheros). Mutación: **93,76 %** en el último job `mutation` de CI en `final-project-CRN` (incremental); la última pasada completa, en local con DIS-69, dio 92,76 %.
 
 **`npm run verify` cumple una función doble:** es un test de integración en CI **y** el mecanismo por el que alguien externo comprueba que su instalación local reproduce lo documentado. Los wireframes de [1.3](#13-diseño-y-experiencia-de-usuario) muestran el diseño de las pantallas, no el sistema en marcha, y no se aporta vídeo: **la evidencia de funcionamiento es ejecutable**, y esta es la pieza que la hace comprobable en un solo comando.
 

@@ -174,7 +174,9 @@ Verified against `package.json` (root and per package). If a command is not here
   region announces «Calculando impacto…», «Informe de impacto recibido.» and «Sin ancla en el grafo.».
 - Accessibility gate: `npm run test:a11y` (root) = `vitest run tests/a11y` — axe over the real routes
   (see Testing).
-- Tests (full): `npm test` or `npx vitest run` (root `vitest.config.ts`). `fixtures/**` is excluded
+- Tests (product): `npm test` = `vitest run --project dom --project seed-build --project node`; the kit
+  hook tests (`harness` project, Bash 5 + GNU `timeout` + `jq`) run with `npm run test:harness`;
+  everything with `npm run test:all` or `npx vitest run` (root `vitest.config.ts`). `fixtures/**` is excluded
   and `passWithNoTests` is on, so a green run may mean **zero tests ran**.
 - A subset of tests: `npx vitest run <pattern>` — prefer this over the full suite.
 - Type check: `npm run typecheck` (root) — `tsc --build` over project references + a separate
@@ -1709,7 +1711,7 @@ services that must be started first, quirks of the local environment.
   `tests/harness/support/run-hook.ts`; `gh`, `claude` and `docker` are `PATH` shims
   (`support/stubs.ts`), and the npm registry is a local HTTP server. The switches of the copied
   `sdd-harness.env` are pinned to their shipped defaults before each test's overrides, so a local hand
-  edit does not leak into the fixtures. It runs in `npx vitest run` and in CI (`quality`, Ubuntu), and
+  edit does not leak into the fixtures. It runs in `npm run test:harness` / `npx vitest run` (not in `npm test`) and in CI (`quality`, Ubuntu), and
   is excluded from Stryker. On Windows, Defender can block files that the git fixtures write
   (`open("b.php")` fails with "Invalid argument"): exclude `%TEMP%\harness-*` and `%TEMP%\codemind-*`.
   The PowerShell doctor has no runner in the suite.
