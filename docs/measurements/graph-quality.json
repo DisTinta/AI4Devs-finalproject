@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "seed": {
     "path": "seeds/graph-dump.sql",
-    "analyzerFingerprint": "sha256:c0eb83153256d4a920b2e234c7ac386dd42006e28abd23f2c240e8f826258d9e"
+    "analyzerFingerprint": "sha256:0f986d39b76f62bacb6c898d45b8c7b2be0c3a0d18480959fdaee7f761c8a33f"
   },
   "projects": [
     {

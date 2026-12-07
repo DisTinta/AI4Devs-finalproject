@@ -2,10 +2,10 @@
   "format": 1,
   "project": "task-api",
   "seed": {
-    "analyzerFingerprint": "sha256:c0eb83153256d4a920b2e234c7ac386dd42006e28abd23f2c240e8f826258d9e",
+    "analyzerFingerprint": "sha256:0f986d39b76f62bacb6c898d45b8c7b2be0c3a0d18480959fdaee7f761c8a33f",
     "contractFingerprint": "sha256:597c2e982c9a1099ed9d70b5b006672d3965013686a3f97ee0cad9090a07ca6f"
   },
-  "answerFingerprint": "sha256:9a2246d6df27425589519f44fe7de51e7d238dca2e9193c937f78a3783736766",
+  "answerFingerprint": "sha256:75dbdc67251cd085174f9cef4e3616907a59211d4e649bdb69c08f21c0616a06",
   "generatedWith": {
     "model": "qwen2.5-coder",
     "verifyModel": "qwen2.5-coder"
@@ -788,7 +788,7 @@
       "response": {
         "kind": "answered",
         "persisted": true,
-        "answer": "La validación de las peticiones entrantes en el sistema es realizada mediante el enrutamiento en Fastify con esquemas definidos. Para cada método y ruta especificada, se aplican esquemas que verifican la estructura y los datos de las peticiones. Luego, los controladores procesan las peticiones según la lógica de negocio definida en los servicios.",
+        "answer": "Las peticiones entrantes las valida Fastify con los esquemas que `taskRoutes` asocia a cada ruta (query string, parámetros y cuerpo), antes de que se ejecute el controlador; después, los controladores procesan la petición y delegan la lógica de negocio en el servicio.",
         "statements": [
           {
             "text": "La función `taskRoutes` en `src/routes/tasks.routes.ts` define las rutas y esquemas para las peticiones de tareas.",
@@ -822,7 +822,7 @@
             ]
           },
           {
-            "text": "Los esquemas de validación para las peticiones se definen en el archivo `README.md` y su implementación se realiza en `src/routes/tasks.routes.ts`.",
+            "text": "Según el `README.md`, cada ruta adjunta un esquema Zod y los esquemas de validación viven en `src/schemas/`; `taskRoutes` los asocia a cada ruta en `src/routes/tasks.routes.ts`.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -940,6 +940,10 @@
         {
           "by": "agent:claude-sonnet-5-5",
           "date": "2026-10-30"
+        },
+        {
+          "by": "human:cristina-rodriguez",
+          "date": "2026-12-07"
         }
       ]
     },
@@ -2593,7 +2597,7 @@
         "answer": "Las transiciones de estado válidas son aquellas que están definidas en el objeto `TRANSITIONS` en el archivo `src/domain/task-status.ts`.",
         "statements": [
           {
-            "text": "Se definen las transiciones válidas de estados en el archivo `src/domain/task-status.ts`.",
+            "text": "Las transiciones válidas de estado se definen en `src/domain/task-status.ts`, que las consulta con `canTransition` y `allowedTransitions`.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -2621,7 +2625,7 @@
             ]
           },
           {
-            "text": "Se manejan errores de transición ilegal en el archivo `src/services/task.service.ts`.",
+            "text": "El servicio rechaza una transición ilegal: `TaskService.update` lanza `IllegalStatusTransitionError` cuando `canTransition` no la permite.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -2706,6 +2710,10 @@
         {
           "by": "agent:claude-sonnet-5-5",
           "date": "2026-10-30"
+        },
+        {
+          "by": "human:cristina-rodriguez",
+          "date": "2026-12-07"
         }
       ]
     }

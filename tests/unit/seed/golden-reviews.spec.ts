@@ -12,6 +12,33 @@ import { cohenKappa } from '../../../scripts/annotation-agreement.mjs';
 
 const INPUT_PATH = 'docs/golden-review/panel/2026-10-golden-review-dis-110-r2-input.json';
 
+// Final-delivery review: after the panel, a person read the golden answers shown to the evaluator and
+// corrected their text only. This record keeps the text the panel reviewed (`before`), so the panel input
+// stays the immutable record of what the panel saw, and adds the person's signature to those entries.
+const HUMAN_REVIEW_PATH = 'docs/golden-review/2026-12-golden-review-human.json';
+
+interface HumanReviewItem {
+  project: string;
+  id: string;
+  before: { answer: string; statements: string[] };
+  notes: string[];
+}
+
+interface HumanReview {
+  reviewer: string;
+  date: string;
+  reason: string;
+  items: HumanReviewItem[];
+}
+
+function readHumanReview(): HumanReview {
+  return JSON.parse(readFileSync(resolve(HUMAN_REVIEW_PATH), 'utf8')) as HumanReview;
+}
+
+function humanItemOf(project: string, id: string): HumanReviewItem | undefined {
+  return readHumanReview().items.find((item) => item.project === project && item.id === id);
+}
+
 interface GoldenStatement {
   text: string;
   type: 'FACT' | 'INFERENCE';
@@ -72,8 +99,17 @@ function projectEntry(project: string, entry: GoldenEntry): InputItem {
 function expectedInput(): { items: InputItem[] } {
   const taskApi = readGolden('task-api').entries;
   const acmeShop = readGolden('acme-shop').entries;
-  const pick = (project: string, entries: GoldenEntry[], id: string): InputItem =>
-    projectEntry(project, entries.find((entry) => entry.id === id)!);
+  // An entry the person corrected is projected with the text the panel reviewed (`before`).
+  const pick = (project: string, entries: GoldenEntry[], id: string): InputItem => {
+    const item = projectEntry(project, entries.find((entry) => entry.id === id)!);
+    const human = humanItemOf(project, id);
+    if (human === undefined) return item;
+    return {
+      ...item,
+      answer: human.before.answer,
+      statements: item.statements.map((statement, index) => ({ ...statement, text: human.before.statements[index]! })),
+    };
+  };
   const behaviour: InputItem = {
     project: 'task-api',
     id: 'Q4',
@@ -575,11 +611,14 @@ describe('golden review: signatures', () => {
     );
 
     // Assert
+    const human = readHumanReview();
     expect(reviews).toHaveLength(6);
     for (const { key, reviews: actual } of reviews) {
       const verdict = verdicts.get(key)!;
       expect(verdict, `${key} has a final verdict`).toBeDefined();
-      expect(actual, key).toEqual(expectedReviews(verdict, panel.first, panel.second));
+      const [project, id] = key.split(' ') as [string, string];
+      const humanSignature = humanItemOf(project, id) === undefined ? [] : [{ by: human.reviewer, date: human.date }];
+      expect(actual, key).toEqual([...expectedReviews(verdict, panel.first, panel.second), ...humanSignature]);
       for (const review of actual) expect(review.by.startsWith('author:'), `${key} has no author signature`).toBe(false);
     }
   });
@@ -607,6 +646,44 @@ describe('golden review: signatures', () => {
         expect((entry as GoldenEntry & { reviews: unknown[] }).reviews, key).toEqual([]);
         expect(pendingLines(report).some((line) => new RegExp(`^- ${project} ${entry.id}: DIS-\\d+$`).test(line)), `${key} is pending`).toBe(true);
       }
+    }
+  });
+});
+
+describe('golden review: human review after the panel', () => {
+  it('The human review only changes the text of existing golden answers', () => {
+    // Arrange
+    const human = readHumanReview();
+
+    // Act
+    const keys = human.items.map((item) => `${item.project} ${item.id}`);
+
+    // Assert
+    expect(human.reviewer).toMatch(/^human:[a-z0-9-]+$/);
+    expect(human.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(human.reason.length).toBeGreaterThan(0);
+    expect(new Set(keys).size).toBe(keys.length);
+    for (const item of human.items) {
+      const entry = readGolden(item.project).entries.find((candidate) => candidate.id === item.id);
+      expect(entry, `${item.project} ${item.id} exists`).toBeDefined();
+      const current = entry!.response;
+      expect(item.before.statements, `${item.project} ${item.id} keeps its statements`).toHaveLength(current.statements.length);
+      const changed = item.before.answer !== current.answer || item.before.statements.some((text, index) => text !== current.statements[index]!.text);
+      expect(changed, `${item.project} ${item.id} has a text change`).toBe(true);
+      expect(item.notes.length, `${item.project} ${item.id} explains its changes`).toBeGreaterThan(0);
+    }
+  });
+
+  it('No golden answer keeps an internal prompt id or the slips the final review found', () => {
+    // Arrange
+    const texts = (['task-api', 'acme-shop'] as const).flatMap((project) =>
+      readGolden(project).entries.flatMap((entry) => [entry.response.answer, ...entry.response.statements.map((statement) => statement.text)]),
+    );
+
+    // Act / Assert
+    for (const text of texts) {
+      expect(text).not.toMatch(/\bE\d+\b/);
+      expect(text).not.toMatch(/taxativ/i);
     }
   });
 });

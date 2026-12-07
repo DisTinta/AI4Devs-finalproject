@@ -1,0 +1,81 @@
+{
+  "reviewer": "human:cristina-rodriguez",
+  "date": "2026-12-07",
+  "reason": "Final-delivery review: the golden answers shown to the evaluator are read by a person after the agent panel. Only the text of the answer and of its statements changes; types, verification, citations and evidence stay as generated and verified.",
+  "items": [
+    {
+      "project": "task-api",
+      "id": "Q1",
+      "before": {
+        "answer": "La validación de las peticiones entrantes en el sistema es realizada mediante el enrutamiento en Fastify con esquemas definidos. Para cada método y ruta especificada, se aplican esquemas que verifican la estructura y los datos de las peticiones. Luego, los controladores procesan las peticiones según la lógica de negocio definida en los servicios.",
+        "statements": [
+          "La función `taskRoutes` en `src/routes/tasks.routes.ts` define las rutas y esquemas para las peticiones de tareas.",
+          "Los controladores en `src/controllers/tasks.controller.ts` manejan las peticiones a través de servicios en `src/services/task.service.ts`.",
+          "Los servicios en `src/services/task.service.ts` interactúan con el repositorio para realizar operaciones CRUD y aplican lógica de negocio como transiciones de estado de tareas.",
+          "Los esquemas de validación para las peticiones se definen en el archivo `README.md` y su implementación se realiza en `src/routes/tasks.routes.ts`."
+        ]
+      },
+      "notes": [
+        "answer: rewritten to say what the cited code shows (Fastify validates with the schemas taskRoutes attaches to each route).",
+        "S4: the README does not define the schemas; it says each route attaches a Zod schema and the schemas live in src/schemas/."
+      ]
+    },
+    {
+      "project": "task-api",
+      "id": "Q3",
+      "before": {
+        "answer": "Las transiciones de estado válidas son aquellas que están definidas en el objeto `TRANSITIONS` en el archivo `src/domain/task-status.ts`.",
+        "statements": [
+          "Se definen las transiciones válidas de estados en el archivo `src/domain/task-status.ts`.",
+          "La función `canTransition` verifica si una transición de estado es válida.",
+          "La función `allowedTransitions` devuelve una lista de transiciones válidas desde un estado dado.",
+          "Se manejan errores de transición ilegal en el archivo `src/services/task.service.ts`."
+        ]
+      },
+      "notes": [
+        "S1: names the functions of the cited spans instead of an object the spans do not show.",
+        "S4: states what TaskService.update does with an illegal transition."
+      ]
+    },
+    {
+      "project": "acme-shop",
+      "id": "Q1",
+      "before": {
+        "answer": "El precio final de un pedido se calcula utilizando una serie de servicios y lógica definidos en la clase PriceCalculator. Este proceso incluye aplicar descuentos, calcular impuestos y sumar el costo de envío.",
+        "statements": [
+          "El cálculo del precio final se realiza a través de la clase `PriceCalculator::compute()`. Evidencia en `app/Services/PriceCalculator.php` y `app/Http/Controllers/CheckoutController.php`.",
+          "Los descuentos se calculan en la clase `DiscountService::discountFor()`. Evidencia en `app/Services/DiscountService.php`. La lógica de descuento se documenta en `docs/pricing.md`, según la evidencia `E15`.",
+          "Los impuestos se calculan en la clase `TaxService::taxFor()`, utilizando tasas taxativas del país de envío. Evidencia en `app/Services/TaxService.php`.",
+          "El costo de envío se calcula en la clase `ShippingService::shippingFor()`, basado en la base total y la regla de tarifas definida. Evidencia en `app/Services/ShippingService.php`."
+        ]
+      },
+      "notes": [
+        "answer: states the order of the computation shown by PriceCalculator::compute().",
+        "S1: CheckoutController calls compute() through the Pricing facade.",
+        "S2: removes the reference to an evidence «E15» that does not exist and the claim that docs/pricing.md documents the discount; the README citation now supports what the README says.",
+        "S3 (verified): wording only, «taxativas» → «impositivas».",
+        "S4: states the free-shipping threshold and the flat rate shown by ShippingService."
+      ]
+    },
+    {
+      "project": "acme-shop",
+      "id": "Q3",
+      "before": {
+        "answer": "Los cupones se validan en el servicio CouponValidator.",
+        "statements": [
+          "El método `percentFor` en CouponValidator verifica la validez del cupón (id:E2, líneas:14-39).",
+          "El método `isRedeemable` en CouponValidator determina si un código de cupón es válido (id:E2, líneas:14-39).",
+          "El método `validated` en StoreOrderRequest (id:E1, líneas:41-47) podría contener la validación del cupón.",
+          "El método `lines` en StoreOrderRequest (id:E3, líneas:35-38) podría utilizar la validación del cupón.",
+          "El método `discountFor` en DiscountService (id:E4, líneas:21-66) utiliza el servicio CouponValidator para calcular descuentos (id:E2)."
+        ]
+      },
+      "notes": [
+        "answer: states what percentFor() returns for an invalid and a valid coupon.",
+        "S1 (verified): removes the internal prompt id «(id:E2, líneas:14-39)» only.",
+        "S2, S5: remove internal prompt ids.",
+        "S3, S4: replace the speculation («podría…») with what the cited StoreOrderRequest methods do."
+      ]
+    }
+  ]
+}

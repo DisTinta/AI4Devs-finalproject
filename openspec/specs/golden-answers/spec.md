@@ -692,7 +692,9 @@ by it), every entry's `id`, `question`, `questionNormalized`, and the parts of i
 judged (as "Blind panel input of the golden review" projects them) SHALL be unchanged: only
 `reviews`, the `seed` fingerprints (refreshed without regenerating any answer, as in DIS-67 E1 and
 DIS-69) and `questionEmbedding` (filled by "Golden embeddings command") may change, so nothing
-`verify` compares and nothing the panel judged changes.
+`verify` compares and nothing the panel judged changes. The one exception is the text corrected by the
+person of requirement "Human review after the panel": an entry it lists SHALL carry the two panel
+signatures followed by `{"by": "<reviewer>", "date": "<date>"}` of that review.
 
 #### Scenario: Every golden answer judged correct or partial carries both panel signatures
 
@@ -707,6 +709,34 @@ DIS-69) and `questionEmbedding` (filled by "Golden embeddings command") may chan
 - **WHEN** the expected `reviews` of that entry are computed by the same rule
 - **THEN** they are empty, and for the real files every entry whose final verdict is `incorrect` has
   empty `reviews` and its project and id appear in the report's `## Pending` section
+
+### Requirement: Human review after the panel
+
+After the panel, a person SHALL read the golden answers shown to the evaluator (final-delivery review).
+The file `docs/golden-review/2026-12-golden-review-human.json` SHALL record that review: `reviewer`
+(`human:` and a lowercase handle), `date` (`YYYY-MM-DD`), `reason`, and one item per corrected entry with
+its `project`, `id`, the text the panel reviewed (`before`: the `answer` and the text of each statement,
+in order) and `notes` naming each change. A correction SHALL change only the `answer` and the `text` of
+statements: the number of statements, each statement's `type`, `verification` and `evidenceIds`, the
+evidence, `usage` and `confidence` stay as generated and verified. A statement verified as `entailed` SHALL
+only receive a wording fix that keeps its meaning, since the verifier never saw new content. The panel
+input of "Blind panel input of the golden review" SHALL stay the immutable record of what the panel saw:
+it SHALL equal the projection of the current golden answers with each listed entry's `before` text put
+back. No golden answer SHALL hold an internal prompt evidence id (`E` followed by digits) in its text.
+
+#### Scenario: The human review only changes the text of existing golden answers
+
+- **GIVEN** the human review record and the versioned golden files
+- **WHEN** each item is compared with its golden entry
+- **THEN** the entry exists, has as many statements as `before` lists, differs from `before` in its text,
+  and the item has at least one note; and the panel input equals the projection of the golden answers
+  with the `before` text put back
+
+#### Scenario: No golden answer keeps an internal prompt id or the slips the final review found
+
+- **GIVEN** the versioned golden files
+- **WHEN** the text of every answer and statement is read
+- **THEN** none holds `E` followed by digits as a word, nor «taxativ»
 
 ### Requirement: Golden review report
 

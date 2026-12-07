@@ -30,7 +30,7 @@ export interface GoldenEntry {
   questionEmbedding: number[] | null;
   /** The stored response the answer cache keeps for the answer. */
   response: StoredResponse;
-  /** The reviews of the answer: the two panel signatures of the current round (DIS-110 r2), empty until the panel signs it (or when it judged it incorrect). */
+  /** The reviews of the answer: the two panel signatures of the current round (DIS-110 r2), empty until the panel signs it (or when it judged it incorrect), followed by the signature of the human review after the panel when it corrected the text (`docs/golden-review/2026-12-golden-review-human.json`). */
   reviews: GoldenReview[];
 }
 
