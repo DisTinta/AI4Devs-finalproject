@@ -73,7 +73,9 @@ export async function reindexProject(deps: ReindexDependencies, input: ReindexIn
 
   progress('confine');
   const resolvedRoot = isAbsolute(project.rootPath) ? project.rootPath : join(input.workspaceRoot, project.rootPath);
-  const realRepo = await confineRepository(deps.sourceTree, resolvedRoot, input.allowedRoot, project.rootPath);
+  const realRepo = await confineRepository(deps.sourceTree, resolvedRoot, input.allowedRoot, project.rootPath, {
+    resolved: true,
+  });
 
   const snapshotDeps = {
     sourceTree: deps.sourceTree,
