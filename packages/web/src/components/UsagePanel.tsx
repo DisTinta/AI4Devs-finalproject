@@ -18,11 +18,32 @@ export interface UsagePanelProps {
   usage: AskUsage;
 }
 
-/** The shape every badge of the panel shares; `whitespace-nowrap` keeps «88 %» on one line (design D25). */
-const BADGE = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold whitespace-nowrap';
+/** The shape every badge of the panel shares. */
+const BADGE_SHAPE = 'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold';
+
+/** A short badge («caché ✓», «sin caché»): `whitespace-nowrap` keeps it on one line (design D25). */
+const BADGE = `${BADGE_SHAPE} whitespace-nowrap`;
 
 /** The theme pair of a muted badge: «sin ahorro vs bruto» and «sin caché» (design D4, D5, D30). */
-const MUTED_BADGE = `${BADGE} border border-border bg-canvas text-ink-muted`;
+const MUTED = 'border border-border bg-canvas text-ink-muted';
+
+/**
+ * The savings badge may wrap: on a cache hit its text («ahorro 88 % vs bruto en la respuesta original») is
+ * wider than a 320 px screen. Only «88 %» stays on one line (design D25), so the text is unchanged.
+ */
+function SavingsBadgeView({ text, saving }: { text: string; saving: boolean }): ReactElement {
+  const colours = saving ? 'bg-success-soft text-success' : MUTED;
+  const [before, figure, after] = text.split(/(\S+ %)/);
+  return (
+    <span className={`${BADGE_SHAPE} ${colours}`}>
+      <span>
+        {before}
+        {figure !== undefined && <span className="whitespace-nowrap">{figure}</span>}
+        {after}
+      </span>
+    </span>
+  );
+}
 
 /**
  * A figure after the first one, with the « · » before it hidden from assistive technology. The separator
@@ -66,13 +87,13 @@ export function UsagePanel({ confidence, usage }: UsagePanelProps): ReactElement
             <NextFigure>{formatLatency(usage.latencyMs)}</NextFigure>
           </p>
           <p className="flex flex-wrap gap-2">
-            <span className={savings.saving ? `${BADGE} bg-success-soft text-success` : MUTED_BADGE}>{savings.text}</span>
+            <SavingsBadgeView text={savings.text} saving={savings.saving} />
             {usage.cacheHit ? (
               <span className={`${BADGE} bg-accent-soft text-accent`}>
                 caché <span aria-hidden="true">✓</span>
               </span>
             ) : (
-              <span className={MUTED_BADGE}>sin caché</span>
+              <span className={`${BADGE} ${MUTED}`}>sin caché</span>
             )}
           </p>
         </div>
