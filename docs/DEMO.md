@@ -245,24 +245,21 @@ npm run cli -- ask acme-shop "¿Cómo se calcula el precio final de un pedido?"
 
 ```text
 
+
 > codemind@0.0.1 cli
 > tsx --import=./scripts/load-env.mjs --tsconfig packages/cli/tsconfig.run.json packages/cli/src/index.ts ask acme-shop ¿Cómo se calcula el precio final de un pedido?
 
-El precio final de un pedido se calcula considerando el subtotal, los descuentos aplicados, impuestos, y gastos de envío.
+El precio final de un pedido lo calcula `PriceCalculator::compute()`: resta el descuento al subtotal, calcula el impuesto y el envío sobre esa base ya descontada y devuelve la suma de la base, el impuesto y el envío.
 
 statements:
-1. [FACT] El precio final se calcula en la clase `PriceCalculator::compute()`. (E4)
-   evidence: app/Services/PriceCalculator.php:16-44
-2. [FACT] El subtotal se obtiene desde el pedido, y a partir de él se calculan el descuento y los impuestos. (E4)
-   evidence: app/Services/PriceCalculator.php:16-44
-3. [FACT] Los descuentos se calculan utilizando el servicio `DiscountService::discount()`. (E4, E5)
-   evidence: app/Services/PriceCalculator.php:16-44, app/Services/DiscountService.php:21-66
-4. [INFERENCE] Los impuestos se calculan sobre el subtotal descontado utilizando el servicio `TaxService::taxFor()`. (E4, E7)
-   evidence: app/Services/PriceCalculator.php:16-44, app/Services/TaxService.php:18-28
-5. [INFERENCE] Los gastos de envío se calculan utilizando el servicio `ShippingService::shippingFor()`. (E4, E6)
-   evidence: app/Services/PriceCalculator.php:16-44, app/Services/ShippingService.php:16-35
-6. [FACT] El precio final se obtiene sumando el subtotal descontado, los impuestos y los gastos de envío. (E4)
-   evidence: app/Services/PriceCalculator.php:16-44
+1. [INFERENCE] El cálculo del precio final se realiza en `PriceCalculator::compute()`, al que `CheckoutController::store()` llama a través de la fachada `Pricing` al crear el pedido.
+   evidence: app/Services/PriceCalculator.php:16-44, app/Http/Controllers/CheckoutController.php:19-33
+2. [INFERENCE] El descuento lo calcula `DiscountService::discountFor()`: suma el porcentaje de fidelidad (5 % silver, 10 % gold), el del cupón y un 5 % por volumen si el pedido tiene más de 5 líneas, con un tope del 30 %. El `README.md` señala `PriceCalculator::compute()` como la implementación de referencia del precio.
+   evidence: app/Services/DiscountService.php:21-66, README.md:1-43
+3. [FACT] Los impuestos se calculan en la clase `TaxService::taxFor()`, utilizando tasas impositivas del país de envío. Evidencia en `app/Services/TaxService.php`.
+   evidence: app/Services/TaxService.php:18-28
+4. [INFERENCE] El envío lo calcula `ShippingService::shippingFor()` sobre la base descontada: es gratuito si la base supera el umbral `shop.free_shipping_threshold`; si no, se aplica la tarifa plana del transportista para el país de envío.
+   evidence: app/Services/ShippingService.php:16-35
 
 evidence:
 app/Services/PriceCalculator.php:16-44
@@ -272,6 +269,13 @@ app/Services/PriceCalculator.php:16-44
             private readonly DiscountService $discounts,
             private readonly TaxService $taxes,
     … (+24 lines)
+app/Http/Controllers/CheckoutController.php:19-33
+        public function store(StoreOrderRequest $request): JsonResponse
+        {
+            $order = Order::create($request->validated());
+
+            foreach ($request->lines() as $line) {
+    … (+10 lines)
 app/Services/DiscountService.php:21-66
     class DiscountService
     {
@@ -279,6 +283,13 @@ app/Services/DiscountService.php:21-66
         private const LOYALTY_GOLD_PERCENT = 10.0;
 
     … (+41 lines)
+README.md:1-43
+    # acme-shop
+
+    A small Laravel 11 / PHP 8.2 storefront domain focused on **order pricing**:
+    orders, order lines, discounts, taxes and shipping. There is no `vendor/`, no
+    running server — this codebase is meant to be read and explored, not deployed.
+    … (+38 lines)
 app/Services/TaxService.php:18-28
     class TaxService
     {
@@ -297,28 +308,13 @@ app/Services/ShippingService.php:16-35
 
 Es una respuesta *golden*, generada por un modelo de 7B: las afirmaciones `INFERENCE` son las que el
 sistema no pudo comprobar del todo, y el sistema no las oculta: las marca como inferencia. Esta
-salida se recapturó el 2026-10-28 en Git Bash con la golden que sirve hoy la semilla para esta
-pregunta (acme-shop `Q1`, regenerada en DIS-107; las marcas como «(E4)» son texto del modelo). La
-revisó en DIS-107 un panel de agentes independientes (su informe es
-`docs/golden-review/2026-10-golden-review-dis-107.md`) y la juzgó `correct`: el método se llama
-`discountFor`, no `discount`, un desliz de nombre que el criterio no cuenta como error. Quedó firmada
-con las dos firmas del panel y no hay ningún pendiente. La ronda anterior (DIS-33) había juzgado
-`incorrect` la golden de DIS-32; DIS-108 queda resuelto por la ronda de DIS-107 y lo cierra la autora.
-El 2026-10-29, DIS-9, DIS-10 y después DIS-42 volvieron a regenerar las golden (nueva huella de la
-semilla), así que el texto de esta salida es el de la golden de DIS-107 y no se ha vuelto a capturar.
-La golden de acme-shop `Q1` de DIS-10 la revisaron las rondas DIS-10 y DIS-10 r2
-(`docs/golden-review/2026-10-golden-review-dis-10-r2.md`). La golden regenerada en DIS-42 la juzgó
-`incorrect` la ronda DIS-42 (`docs/golden-review/2026-10-golden-review-dis-42.md`); se volvió a
-regenerar sola y la ronda DIS-42 r2 (`docs/golden-review/2026-10-golden-review-dis-42-r2.md`)
-también la juzgó `incorrect`. Se regeneró sola una vez más y la ronda DIS-42 r3
-(`docs/golden-review/2026-10-golden-review-dis-42-r3.md`), la última de DIS-42, la juzgó `partial`.
-DIS-110 cambió el adaptador del store y con él la huella del seed, así que las seis golden se
-regeneraron y la ronda DIS-110 (`docs/golden-review/2026-10-golden-review-dis-110.md`) la juzgó
-`partial`; esa ronda juzgó `incorrect` la golden de task-api `Q1`, que se regeneró sola para la
-ronda DIS-110 r2 (`docs/golden-review/2026-10-golden-review-dis-110-r2.md`), la ronda actual. Esa
-ronda volvió a revisar las siete golden; la de acme-shop `Q1` no cambió y la juzgó `partial`:
-queda firmada con las dos firmas del panel. Esa ronda no juzgó `incorrect` ninguna golden (task-api
-`Q1` quedó `partial`), así que no hay ningún pendiente.
+salida se recapturó el 2026-12-07 en Git Bash. La golden la revisó primero un panel de agentes
+(ronda DIS-110 r2, `docs/golden-review/2026-10-golden-review-dis-110-r2.md`, veredicto `partial`) y
+después, tras la revisión de la entrega final, una persona, que corrigió solo su texto: quitó una
+referencia a una evidencia «E15» que no existía y la afirmación de que `docs/pricing.md` documenta el
+descuento, cambió «taxativas» por «impositivas» y ajustó cada afirmación a lo que muestra su evidencia,
+sin tocar tipos, verificación ni citas (`docs/golden-review/2026-12-golden-review-human.json`). Las
+rondas anteriores del panel están en `docs/golden-review/`.
 
 La CLI no imprime el uso de tokens; la API sí. `npm run demo:ask` envía la pregunta a
 `POST /api/projects/{projectId}/ask` (el id es el que imprimió `projects`) y muestra el estado HTTP,
@@ -366,9 +362,11 @@ HTTP 200
 
 > **Modo evaluación.** En modo evaluación cada pregunta contestada sale de las respuestas golden que cargó
 > `db:seed`, así que esta primera llamada ya es un acierto de caché: `cacheHit: true`, `costUsd: 0`,
-> `inputTokens: 0`. `savingsPct: 100` es el ahorro de una respuesta servida desde la caché frente a la
-> línea base guardada de contexto en bruto (`baselineTokens`, estimada como caracteres / 4). El ahorro
-> de una generación en vivo está medido en `readme.md` §2.6 (Tabla 1). Esta salida es anterior a DIS-69:
+> `inputTokens: 0`. `savingsPct` es el ahorro de la respuesta original guardada frente a su línea base de
+> contexto en bruto (`baselineTokens`, estimada como caracteres / 4), no el de esta llamada: con 0 tokens
+> de entrada siempre daría 100 % y atribuiría a la selección de contexto un ahorro que no hizo. En estos
+> repos pequeños es negativo (CODEMIND envió más tokens que el código crudo); el ahorro de una generación
+> en vivo está medido en `readme.md` §2.6 (Tabla 1). Esta salida es anterior a DIS-69:
 > hoy la respuesta lleva además `usage.projectCache` (ver el paso 5).
 
 ## Paso 2 — Abrir una evidencia
@@ -825,8 +823,10 @@ wireframes de `readme.md` §1.3 (`images/pantalla-1-seleccion.svg`, `images/pant
    con Intro o Espacio) se despliega el mismo fragmento que imprimió `npm run demo:excerpt` en el
    paso 2; al pulsarla otra vez se pliega.
 9. Debajo, el panel de uso: «Confianza» con su valor (0.71 con las respuestas golden de DIS-104; DIS-107 las regeneró el 2026-10-28 y esta cifra no se ha vuelto a capturar), los tokens («0 tokens»), el
-   coste («$0»), la latencia en milisegundos, «ahorro 100 % vs bruto», «caché ✓» y la línea base («7 123
-   tokens sin selección de contexto → 0 con CODEMIND»). En modo evaluación todas las preguntas sugeridas son aciertos de caché.
+   coste («$0»), la latencia en milisegundos, la insignia de ahorro de la respuesta original («sin ahorro
+   vs bruto en la respuesta original»: en estos repos pequeños CODEMIND envió más tokens que el código
+   crudo), «caché ✓» y la línea base («7 123 tokens sin selección de contexto; esta consulta se sirvió
+   desde la caché, sin llamar al modelo»). En modo evaluación todas las preguntas sugeridas son aciertos de caché.
    Bajo la línea base, la línea de la tasa de aciertos del proyecto (DIS-69), «Caché del proyecto: <tasa> %
    de aciertos (<aciertos> de <consultas> consultas)», o «Caché del proyecto: sin consultas» si el proyecto
    aún no tiene ninguna (ver el paso 5).

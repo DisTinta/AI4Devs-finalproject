@@ -17,6 +17,20 @@ export interface HealthResponse {
   status: 'ok';
 }
 
+/** The body of `GET /api/projects/{projectId}`: what the project bar shows of a project. */
+export interface ProjectResponse {
+  /** The project id. */
+  id: string;
+  /** The project's name. */
+  name: string;
+  /** The language identifier. */
+  language: 'php' | 'typescript';
+  /** The framework identifier, or `null` when none was detected. */
+  framework: string | null;
+  /** The edges of the last snapshot. */
+  edgeCount: number;
+}
+
 /** The body of `POST /api/projects/{projectId}/ask`. */
 export interface AskRequest {
   /** The question, 5 to 500 code points. */
@@ -422,6 +436,32 @@ export async function getHealth({
     );
   }
   return (await send('/health', { method: 'GET' }, (body) => body.status === 'ok', { signal, timeoutMs })) as HealthResponse;
+}
+
+/** Options of {@link getProject}. */
+export interface ProjectOptions {
+  /** Aborting it cancels the request; the call then rejects with the signal's reason. */
+  signal?: AbortSignal;
+}
+
+/**
+ * Looks a project up: `GET /api/projects/{projectId}` (final-delivery review). The web asks it only for a
+ * project outside the sample-project constant.
+ *
+ * @param projectId - The project id, percent-encoded as one path segment.
+ * @param options - The caller's signal.
+ * @returns The project's name, language, framework and edge count.
+ * @throws The reason of the caller's signal when the caller aborted.
+ * @throws ApiError when the API answered in its error format (`404 PROJECT_NOT_FOUND` for an unknown one).
+ * @throws ApiUnavailableError when the API is not answering as the API.
+ */
+export async function getProject(projectId: string, { signal }: ProjectOptions = {}): Promise<ProjectResponse> {
+  return (await send(
+    `/api/projects/${encodeURIComponent(projectId)}`,
+    { method: 'GET' },
+    (body) => typeof body.name === 'string',
+    { signal },
+  )) as ProjectResponse;
 }
 
 /** Options of {@link ask}. */

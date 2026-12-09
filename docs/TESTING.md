@@ -14,7 +14,7 @@ problemas conocidos) están en `docs/project-context.md` → Testing; la CI se d
 | Unitario | `npx vitest run tests/unit` | `tests/unit/` (dobles en `tests/support/`) | `CI` → `quality`; `Frontend` |
 | Componente web | `npx vitest run packages/web tests/unit/web` | `packages/web/src/**/*.test.ts(x)` junto al código (`.test.tsx` en jsdom, `.test.ts` en Node); `tests/unit/web/` (la tabla del proxy de Vite; el contrato a nivel de tipos del cliente de la API, comprobado por `npm run typecheck`) | `CI` → `quality`; `Frontend` |
 | Integración | `npm test` con `DATABASE_URL` (abajo) | `tests/integration/`, arnés en `tests/integration/helpers/db.ts` | `CI` → `quality`, sobre su propia base de datos `test` |
-| Hooks del kit | `npx vitest run tests/harness` | `tests/harness/`: ejecuta los scripts reales de `.claude/hooks/` en un proyecto temporal (`support/run-hook.ts`), con `gh`, `claude` y `docker` simulados y un registro npm local; en Windows, `%TEMP%\harness-*` excluido de Defender. Ver `docs/AUTONOMOUS-RUN.md` | `CI` → `quality` (Ubuntu); fuera de Stryker |
+| Hooks del kit | `npm run test:harness` (fuera de `npm test`; requiere Bash 5, GNU `timeout` y `jq`) | `tests/harness/`: ejecuta los scripts reales de `.claude/hooks/` en un proyecto temporal (`support/run-hook.ts`), con `gh`, `claude` y `docker` simulados y un registro npm local; en Windows, `%TEMP%\harness-*` excluido de Defender. Ver `docs/AUTONOMOUS-RUN.md` | `CI` → `quality` (Ubuntu); fuera de Stryker |
 | Mutación | `npm run test:mutation` | `stryker.config.json`: muta los fuentes de `packages/core`, `packages/cli` y `packages/api` contra los specs unitarios (`vitest.stryker.config.ts`) | `CI` → `mutation`, falla por debajo de una puntuación de 80 |
 | Cobertura | `npm run test:coverage` | `vitest.config.ts` → `test.coverage` (V8, sin umbrales), resumen por paquete con `scripts/coverage-summary.mjs`; informativa, ver [Cobertura](#cobertura) | `CI` → `quality` (paso `Coverage summary (informative)`) |
 | Humo | `npm run verify` | `packages/cli/src/verify.ts`, respuestas golden en `seeds/cache/` | `CI` → `verify`, sobre su propia base de datos `verify` |
@@ -22,7 +22,7 @@ problemas conocidos) están en `docs/project-context.md` → Testing; la CI se d
 | Documentación | `npm run docs:coverage` | TypeDoc falla ante un export sin documentar | Solo en local |
 | Secretos | `gitleaks dir . --config .gitleaks.toml` (con gitleaks instalado) | `.gitleaks.toml`, `.gitleaksignore` | `CI` → `secrets` |
 | Accesibilidad | `npm run test:a11y` | `tests/a11y/smoke.a11y.test.tsx` (jsdom): axe sobre el documento entero en `/`, `/p/<id de acme-shop>` y una ruta desconocida de la tabla real de rutas, más un control negativo; el contraste lo comprueba `packages/web/src/theme.test.ts` (axe en jsdom no puede) | `Frontend`; `CI` → `quality` (la suite entera) |
-| Extremo a extremo | `npm run test:e2e` | `tests/e2e/`: `ask-flow`, `unknown`, `impact-flow` y `ask-page.a11y` (axe en Chromium a 320 y 1280 px), contra la API y la web que arranca la propia suite sobre la semilla, en modo evaluación (`playwright.config.ts`) | `CI` → `e2e`, sobre su propia base de datos `e2e` |
+| Extremo a extremo | `npm run test:e2e` | `tests/e2e/`: `ask-flow`, `unknown`, `unknown-project` (id de proyecto inexistente → «Página no encontrada», sin peticiones fallidas), `impact-flow` y `ask-page.a11y` (axe en Chromium a 320 y 1280 px), contra la API y la web que arranca la propia suite sobre la semilla, en modo evaluación (`playwright.config.ts`) | `CI` → `e2e`, sobre su propia base de datos `e2e` |
 
 ## Pirámide de tests
 
@@ -42,7 +42,7 @@ nivel unitario suma `tests/unit` (152) y los tests junto al código de `packages
 | Integración | 43 | `tests/integration/` |
 | Hooks del kit | 31 | `tests/harness/` |
 | Accesibilidad | 4 | `tests/a11y/` |
-| Extremo a extremo | 4 | `tests/e2e/` |
+| Extremo a extremo | 5 | `tests/e2e/` |
 
 Los totales cambian con cada ticket; vuelve a contar con la orden de arriba antes de citarlos.
 
@@ -74,7 +74,12 @@ captura en `test-results/` y el informe en `playwright-report/` (ignorados por g
 
 ## La suite entera
 
-`npm test` ejecuta `vitest run`, unitarios e integración juntos. Los specs de integración necesitan
+`npm test` ejecuta los proyectos de Vitest del producto (`dom`, `seed-build` y `node`): unitarios,
+componentes web e integración juntos. Deja fuera el proyecto `harness` (los tests de los hooks del kit,
+`tests/harness/`), que prueba la herramienta de trabajo y no CODEMIND, y necesita Bash 5, GNU `timeout`
+y `jq`: macOS trae Bash 3.2 y no trae `timeout` (con Homebrew: `brew install bash coreutils jq` y
+`gnubin` de coreutils delante en el `PATH`). Se ejecuta con `npm run test:harness`; `npm run test:all`
+ejecuta todos los proyectos, y CI (`quality`, Ubuntu) los ejecuta siempre. Los specs de integración necesitan
 PostgreSQL: sin `DATABASE_URL` se saltan con un aviso en local (`WARNING: DATABASE_URL is not set —
 skipping database integration tests…`), y en CI fallan en lugar de saltarse. Apúntalos a una **base de
 datos propia**, nunca a la que sembró `npm run up`: el arnés la migra y ejecuta cada test en una

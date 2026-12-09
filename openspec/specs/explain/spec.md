@@ -1118,7 +1118,7 @@ content, of the excerpt, of the statement or of the verifier's output, nor a pre
 
 Every answered answer (`persisted: true` and `false`) SHALL carry `usage`. An answer served from the
 answer cache SHALL carry the usage of a cache hit (`answer-cache`, "Answer of a cache hit": no token,
-no cost, the stored baseline, this call's `latencyMs` and `cacheHit: true`). Every other answered
+no cost, the stored baseline and savings, this call's `latencyMs` and `cacheHit: true`). Every other answered
 answer SHALL carry exactly:
 
 - `generation`: `{ inputTokens, outputTokens, costUsd }`, the tokens the `answer` calls of the call

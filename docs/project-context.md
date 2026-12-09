@@ -131,10 +131,16 @@ Verified against `package.json` (root and per package). If a command is not here
   workaround of `tests/support/jsdom-setup.ts` still holds. «comprobando…» while the first check runs,
   «listo» when it answers, and an alert with «Reintentar» when it does not (no automatic retry). In
   development `StrictMode` sends `/health` twice (the first is aborted).
+- Project paths (final-delivery review): `router.tsx` renders `<ProjectRoute key={projectId} …/>` for
+  Screens 2 and 3. A sample id is shown with no request; any other id is looked up once with
+  `GET /api/projects/{projectId}` (`pages/useProjectLookup.ts`, «Cargando proyecto…» meanwhile): `404
+  PROJECT_NOT_FOUND` → `NotFoundPage`; `200` → the screen gets `project` (name, stack, edges); any
+  other failure → the screen titled with the id, as before. Tests that render the routes at a non-sample
+  id therefore see that one `GET` first.
 - Screen 2 (DIS-65): the route renders `<AskPage key={projectId} …/>`, so another project remounts the
   page. `PageFrame` takes an optional `banner`; Screen 2 passes `ProjectBar` (back link «←», the project
-  name as `h1`, «PHP / Laravel · 170 aristas»; only the id for a project outside `SAMPLE_PROJECTS`) instead
-  of the CODEMIND header. No request on mount: `pages/useAsk.ts` calls `ask()` only when a question is
+  name as `h1`, «PHP / Laravel · 170 aristas»; only the id for a project outside `SAMPLE_PROJECTS` that the
+  API could not describe) instead of the CODEMIND header. No `ask` request on mount: `pages/useAsk.ts` calls `ask()` only when a question is
   sent (one at a time, no time limit, aborted on unmount), with the body `{ question }` only. The box
   checks 5–500 code points after trimming (`components/answer-display.ts`) before sending. The suggested
   questions are `SUGGESTED_QUESTIONS` (`packages/web/src/data/suggested-questions.ts`), written by hand
@@ -174,7 +180,9 @@ Verified against `package.json` (root and per package). If a command is not here
   region announces «Calculando impacto…», «Informe de impacto recibido.» and «Sin ancla en el grafo.».
 - Accessibility gate: `npm run test:a11y` (root) = `vitest run tests/a11y` — axe over the real routes
   (see Testing).
-- Tests (full): `npm test` or `npx vitest run` (root `vitest.config.ts`). `fixtures/**` is excluded
+- Tests (product): `npm test` = `vitest run --project dom --project seed-build --project node`; the kit
+  hook tests (`harness` project, Bash 5 + GNU `timeout` + `jq`) run with `npm run test:harness`;
+  everything with `npm run test:all` or `npx vitest run` (root `vitest.config.ts`). `fixtures/**` is excluded
   and `passWithNoTests` is on, so a green run may mean **zero tests ran**.
 - A subset of tests: `npx vitest run <pattern>` — prefer this over the full suite.
 - Type check: `npm run typecheck` (root) — `tsc --build` over project references + a separate
@@ -1709,7 +1717,7 @@ services that must be started first, quirks of the local environment.
   `tests/harness/support/run-hook.ts`; `gh`, `claude` and `docker` are `PATH` shims
   (`support/stubs.ts`), and the npm registry is a local HTTP server. The switches of the copied
   `sdd-harness.env` are pinned to their shipped defaults before each test's overrides, so a local hand
-  edit does not leak into the fixtures. It runs in `npx vitest run` and in CI (`quality`, Ubuntu), and
+  edit does not leak into the fixtures. It runs in `npm run test:harness` / `npx vitest run` (not in `npm test`) and in CI (`quality`, Ubuntu), and
   is excluded from Stryker. On Windows, Defender can block files that the git fixtures write
   (`open("b.php")` fails with "Invalid argument"): exclude `%TEMP%\harness-*` and `%TEMP%\codemind-*`.
   The PowerShell doctor has no runner in the suite.

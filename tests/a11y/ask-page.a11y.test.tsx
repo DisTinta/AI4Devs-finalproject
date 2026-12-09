@@ -127,7 +127,7 @@ describe('Accessibility of Screen 2', () => {
           inputTokens: 0,
           outputTokens: 0,
           baselineTokens: 7123,
-          savingsPct: 100,
+          savingsPct: -41.1,
           costUsd: 0,
           latencyMs: 12,
           cacheHit: true,

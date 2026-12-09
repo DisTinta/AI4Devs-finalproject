@@ -167,11 +167,13 @@ describe('Requirement: Answer of a cache hit', () => {
   it('A hit carries the stored answer and the usage of this call', () => {
     // Arrange
     const stored = cachedAnswer();
-    const withoutBaseline = cachedAnswer({ usage: { ...cachedAnswer().usage, baselineTokens: 0 } });
+    const withoutBaseline = cachedAnswer({ usage: { ...cachedAnswer().usage, baselineTokens: 0, savingsPct: 0 } });
+    const moreThanBaseline = cachedAnswer({ usage: { ...cachedAnswer().usage, inputTokens: 10050, baselineTokens: 7123, savingsPct: -41.1 } });
 
     // Act
     const hit = answerFromCache(stored, 7);
     const hitWithoutBaseline = answerFromCache(withoutBaseline, 7);
+    const hitMoreThanBaseline = answerFromCache(moreThanBaseline, 7);
 
     // Assert
     expect(hit.kind === 'answered' && hit.usage).toStrictEqual({
@@ -179,7 +181,7 @@ describe('Requirement: Answer of a cache hit', () => {
       outputTokens: 0,
       baselineTokens: 40000,
       baselineEstimator: 'chars-div-4',
-      savingsPct: 100,
+      savingsPct: 90,
       costUsd: 0,
       latencyMs: 7,
       cacheHit: true,
@@ -187,6 +189,8 @@ describe('Requirement: Answer of a cache hit', () => {
       verification: { calls: 0, cacheHits: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: 0 },
     });
     expect(hitWithoutBaseline.kind === 'answered' && hitWithoutBaseline.usage).toMatchObject({ baselineTokens: 0, savingsPct: 0 });
+    // The savings are those of the stored answer, never 100 % for sending no token on this call.
+    expect(hitMoreThanBaseline.kind === 'answered' && hitMoreThanBaseline.usage).toMatchObject({ inputTokens: 0, baselineTokens: 7123, savingsPct: -41.1 });
     for (const [answer, source] of [
       [hit, stored],
       [hitWithoutBaseline, withoutBaseline],

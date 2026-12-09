@@ -6,6 +6,7 @@
  */
 
 import { SAMPLE_PROJECTS } from '../data/sample-projects';
+import type { ProjectResponse } from '../services/api-client';
 
 /** The display label of each known language identifier; any other identifier is written as it is. */
 const LANGUAGE_LABELS: ReadonlyMap<string, string> = new Map([
@@ -84,21 +85,33 @@ export function formatCount(count: number, singular: string, plural: string): st
 
 /** What the project bar shows for a project. */
 export interface ProjectHeading {
-  /** The level-1 heading: the project's name, or its id when it is not a sample project. */
+  /** The level-1 heading: the project's name, or its id when the project is neither a sample nor looked up. */
   title: string;
-  /** The label and edge count, only for a sample project. */
+  /** The label and edge count, for a sample project or one the API described. */
   detail?: string;
 }
 
 /**
- * The sample project's name and figures, or only the id for any other project (DIS-65 design D3, D24;
- * DIS-14 design D14), shared by the project bar of Screens 2 and 3.
+ * Whether `projectId` is one of the sample projects of the constant.
  *
  * @param projectId - The project id of the path.
- * @returns The level-1 heading and, for a sample project, its label and edge count.
+ * @returns `true` for a sample project.
  */
-export function projectHeadingOf(projectId: string): ProjectHeading {
-  const project = SAMPLE_PROJECTS.find((candidate) => candidate.id === projectId);
+export function isSampleProject(projectId: string): boolean {
+  return SAMPLE_PROJECTS.some((candidate) => candidate.id === projectId);
+}
+
+/**
+ * The sample project's name and figures, those of a project the API described (final-delivery review), or
+ * only the id for any other project (DIS-65 design D3, D24; DIS-14 design D14), shared by the project bar
+ * of Screens 2 and 3.
+ *
+ * @param projectId - The project id of the path.
+ * @param described - The project as `GET /api/projects/{projectId}` described it, when it was looked up.
+ * @returns The level-1 heading and, for a known project, its label and edge count.
+ */
+export function projectHeadingOf(projectId: string, described?: ProjectResponse): ProjectHeading {
+  const project = SAMPLE_PROJECTS.find((candidate) => candidate.id === projectId) ?? described;
   if (project === undefined) {
     return { title: projectId };
   }

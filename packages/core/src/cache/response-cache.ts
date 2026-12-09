@@ -4,7 +4,6 @@ import { STATEMENT_VERIFICATIONS } from '../explain/claim-items.js';
 import type { AnswerUsage, ExplainAnswer, StoredExplain } from '../explain/explain-answer.js';
 import { STATEMENT_TYPES } from '../explain/typing-rules.js';
 import type { UnknownExplain } from '../explain/unknown-policy.js';
-import { savingsPct } from '../explain/usage.js';
 import { CLAIM_TYPES } from '../knowledge/claim.js';
 
 // What the answer cache keeps and serves (DIS-21 design C2): which answers can be kept, the stored
@@ -156,8 +155,9 @@ export function parseStoredResponse(value: unknown): StoredResponse | undefined 
 }
 
 /**
- * The usage of a cache hit (decision D7): no token and no cost, the stored baseline and its savings
- * at 0 input tokens, this call's latency, and `cacheHit: true`.
+ * The usage of a cache hit (decision D7): no token and no cost, this call's latency, `cacheHit: true`,
+ * and the stored baseline with the savings of the stored answer. Savings computed at 0 input tokens
+ * would always read 100 %, a saving the context selection never made (final-delivery review).
  */
 function hitUsage(stored: AnswerUsage, latencyMs: number): AnswerUsage {
   return {
@@ -165,7 +165,7 @@ function hitUsage(stored: AnswerUsage, latencyMs: number): AnswerUsage {
     outputTokens: 0,
     baselineTokens: stored.baselineTokens,
     baselineEstimator: stored.baselineEstimator,
-    savingsPct: savingsPct(0, stored.baselineTokens),
+    savingsPct: stored.savingsPct,
     costUsd: 0,
     latencyMs,
     cacheHit: true,

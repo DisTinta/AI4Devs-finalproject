@@ -40,14 +40,16 @@ Opening Screen 2 SHALL NOT send any request: the page calls the API only when a 
   and no element with role `alert`; exactly one element has role `status`, and its text is empty; and
   the double recorded no request
 
-#### Scenario: A project outside the sample constant is shown by its id
+#### Scenario: A project outside the sample constant that the API cannot describe is shown by its id
 
 - **GIVEN** the routes of the web client mounted in a memory router, and `fetch` replaced by a double
-  that records every request and never answers
+  that records every request and answers `500` with a body that is not the API's
 - **WHEN** the initial path is `/p/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f`
 - **THEN** the level-1 heading is «0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f»; the banner shows no language
   label and no text «aristas»; the main landmark holds the text field «Pregunta» and the button
-  «Preguntar», and no text «Prueba:» nor any other button; and the double recorded no request
+  «Preguntar», and no text «Prueba:» nor any other button; and the only request recorded is the lookup
+  `GET /api/projects/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f` (`web-foundation`, "Paths of the web client
+  and their screens")
 
 ### Requirement: Question box
 
@@ -329,7 +331,10 @@ The section SHALL show, in this order: «Confianza» followed by the confidence;
 (input plus output tokens) as a count of «token» / «tokens»; the cost; the latency — these four figures
 separated by « · » hidden from assistive technology —; the savings badge; the cache badge; the
 baseline line «<baseline tokens> sin selección de contexto → <input tokens> con CODEMIND», the baseline
-written as a count of «token» / «tokens» and the input tokens as a number; and, under it, the project
+written as a count of «token» / «tokens» and the input tokens as a number — on a cache hit, «<baseline
+tokens> sin selección de contexto; esta consulta se sirvió desde la caché, sin llamar al modelo», since
+comparing the baseline with that call's 0 input tokens is not a saving of the context selection —; and,
+under it, the project
 cache line of `usage.projectCache` (the cache hit rate of the project, `http-ask`, "Ask answered
 response"), in the muted text colour. Every figure is written as in "How usage figures and notice details
 are written". The badges are, always with their text (never colour alone):
@@ -338,6 +343,7 @@ are written". The badges are, always with their text (never colour alone):
 |---|---|
 | `savingsPct`, rounded to one decimal, greater than 0 | «ahorro <savings> % vs bruto», in the success colours |
 | `savingsPct`, rounded to one decimal, 0 or less | «sin ahorro vs bruto», in the muted colours |
+| either of the above, with `cacheHit` `true` | the same text followed by « en la respuesta original» (the API sends the stored answer's savings, `answer-cache`, "Answer of a cache hit") |
 | `cacheHit` `true` | «caché ✓», the ✓ hidden from assistive technology, in the accent colours |
 | `cacheHit` `false` | «sin caché», in the muted colours |
 
@@ -363,14 +369,15 @@ usage nor confidence with it).
 
 - **GIVEN** Screen 2 of acme-shop, and `fetch` answering `200` with the answered question of "An answered
   question shows the answer, its statements and its evidence" but with `confidence` `0.7772998611746911`
-  and a `usage` with `inputTokens` 0, `outputTokens` 0, `baselineTokens` 7123, `savingsPct` 100,
+  and a `usage` with `inputTokens` 0, `outputTokens` 0, `baselineTokens` 7123, `savingsPct` -41.1,
   `costUsd` 0, `latencyMs` 12, `cacheHit` `true` and `projectCache` `{ queries: 1, cacheHits: 1,
   hitRatePct: 100 }`
 - **WHEN** the person presses «¿Cómo se calcula el precio final de un pedido?»
 - **THEN** the region «Uso» holds, in this order, «Confianza», «0.78», «0 tokens», «$0», «12 ms»,
-  «ahorro 100 % vs bruto», «caché ✓», «7 123 tokens sin selección de contexto → 0 con CODEMIND» and
-  «Caché del proyecto: 100 % de aciertos (1 de 1 consulta)»; the ✓ of the cache badge is inside an
-  element hidden from assistive technology; and the region holds no text «sin caché»
+  «sin ahorro vs bruto en la respuesta original», «caché ✓», «7 123 tokens sin selección de contexto;
+  esta consulta se sirvió desde la caché, sin llamar al modelo» and «Caché del proyecto: 100 % de
+  aciertos (1 de 1 consulta)»; the ✓ of the cache badge is inside an element hidden from assistive
+  technology; and the region holds no text «sin caché» nor «ahorro 100»
 
 #### Scenario: No saving is not shown as a saving
 
@@ -462,6 +469,15 @@ wait of a rate limit is `details.retryAfterSeconds` when it is a whole number of
 - **WHEN** it is given the savings `88`, `88.3`, `100`, `0`, `-24.9`, `0.04` and `-0.04`
 - **THEN** it writes «ahorro 88 % vs bruto», «ahorro 88.3 % vs bruto», «ahorro 100 % vs bruto», and «sin
   ahorro vs bruto» for the other four
+
+#### Scenario: A cache hit writes the savings of the stored answer
+
+- **GIVEN** the usage writer of Screen 2
+- **WHEN** it is given, for a cache hit, the savings `-41.1`, `0` and `20`, and the baseline line
+  (baseline, input) `(7123, 0)`
+- **THEN** it writes «sin ahorro vs bruto en la respuesta original» twice and «ahorro 20 % vs bruto en la
+  respuesta original», and the line «7 123 tokens sin selección de contexto; esta consulta se sirvió desde
+  la caché, sin llamar al modelo», with no «→»
 
 #### Scenario: The project cache line is written with its counts
 

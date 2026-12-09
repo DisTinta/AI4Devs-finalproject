@@ -2,10 +2,10 @@
   "format": 1,
   "project": "acme-shop",
   "seed": {
-    "analyzerFingerprint": "sha256:c0eb83153256d4a920b2e234c7ac386dd42006e28abd23f2c240e8f826258d9e",
+    "analyzerFingerprint": "sha256:0f986d39b76f62bacb6c898d45b8c7b2be0c3a0d18480959fdaee7f761c8a33f",
     "contractFingerprint": "sha256:597c2e982c9a1099ed9d70b5b006672d3965013686a3f97ee0cad9090a07ca6f"
   },
-  "answerFingerprint": "sha256:9a2246d6df27425589519f44fe7de51e7d238dca2e9193c937f78a3783736766",
+  "answerFingerprint": "sha256:75dbdc67251cd085174f9cef4e3616907a59211d4e649bdb69c08f21c0616a06",
   "generatedWith": {
     "model": "qwen2.5-coder",
     "verifyModel": "qwen2.5-coder"
@@ -788,10 +788,10 @@
       "response": {
         "kind": "answered",
         "persisted": true,
-        "answer": "El precio final de un pedido se calcula utilizando una serie de servicios y lógica definidos en la clase PriceCalculator. Este proceso incluye aplicar descuentos, calcular impuestos y sumar el costo de envío.",
+        "answer": "El precio final de un pedido lo calcula `PriceCalculator::compute()`: resta el descuento al subtotal, calcula el impuesto y el envío sobre esa base ya descontada y devuelve la suma de la base, el impuesto y el envío.",
         "statements": [
           {
-            "text": "El cálculo del precio final se realiza a través de la clase `PriceCalculator::compute()`. Evidencia en `app/Services/PriceCalculator.php` y `app/Http/Controllers/CheckoutController.php`.",
+            "text": "El cálculo del precio final se realiza en `PriceCalculator::compute()`, al que `CheckoutController::store()` llama a través de la fachada `Pricing` al crear el pedido.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -801,7 +801,7 @@
             ]
           },
           {
-            "text": "Los descuentos se calculan en la clase `DiscountService::discountFor()`. Evidencia en `app/Services/DiscountService.php`. La lógica de descuento se documenta en `docs/pricing.md`, según la evidencia `E15`.",
+            "text": "El descuento lo calcula `DiscountService::discountFor()`: suma el porcentaje de fidelidad (5 % silver, 10 % gold), el del cupón y un 5 % por volumen si el pedido tiene más de 5 líneas, con un tope del 30 %. El `README.md` señala `PriceCalculator::compute()` como la implementación de referencia del precio.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -811,7 +811,7 @@
             ]
           },
           {
-            "text": "Los impuestos se calculan en la clase `TaxService::taxFor()`, utilizando tasas taxativas del país de envío. Evidencia en `app/Services/TaxService.php`.",
+            "text": "Los impuestos se calculan en la clase `TaxService::taxFor()`, utilizando tasas impositivas del país de envío. Evidencia en `app/Services/TaxService.php`.",
             "type": "FACT",
             "status": "current",
             "verification": "entailed",
@@ -820,7 +820,7 @@
             ]
           },
           {
-            "text": "El costo de envío se calcula en la clase `ShippingService::shippingFor()`, basado en la base total y la regla de tarifas definida. Evidencia en `app/Services/ShippingService.php`.",
+            "text": "El envío lo calcula `ShippingService::shippingFor()` sobre la base descontada: es gratuito si la base supera el umbral `shop.free_shipping_threshold`; si no, se aplica la tarifa plana del transportista para el país de envío.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -913,6 +913,10 @@
         {
           "by": "agent:claude-sonnet-5-5",
           "date": "2026-10-30"
+        },
+        {
+          "by": "human:cristina-rodriguez",
+          "date": "2026-12-07"
         }
       ]
     },
@@ -1693,10 +1697,10 @@
       "response": {
         "kind": "answered",
         "persisted": true,
-        "answer": "Los cupones se validan en el servicio CouponValidator.",
+        "answer": "Los cupones se validan en `CouponValidator::percentFor()`: un código vacío, inexistente, inactivo o caducado vale 0 %, y uno válido devuelve su porcentaje de descuento.",
         "statements": [
           {
-            "text": "El método `percentFor` en CouponValidator verifica la validez del cupón (id:E2, líneas:14-39).",
+            "text": "El método `percentFor` en CouponValidator verifica la validez del cupón.",
             "type": "FACT",
             "status": "current",
             "verification": "entailed",
@@ -1705,7 +1709,7 @@
             ]
           },
           {
-            "text": "El método `isRedeemable` en CouponValidator determina si un código de cupón es válido (id:E2, líneas:14-39).",
+            "text": "El método `isRedeemable` de `CouponValidator` considera canjeable un cupón cuando `percentFor` devuelve un porcentaje mayor que 0.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -1714,7 +1718,7 @@
             ]
           },
           {
-            "text": "El método `validated` en StoreOrderRequest (id:E1, líneas:41-47) podría contener la validación del cupón.",
+            "text": "`StoreOrderRequest::validated()` devuelve los datos validados de la petición sin las líneas del pedido; el fragmento citado no valida el cupón.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -1723,7 +1727,7 @@
             ]
           },
           {
-            "text": "El método `lines` en StoreOrderRequest (id:E3, líneas:35-38) podría utilizar la validación del cupón.",
+            "text": "`StoreOrderRequest::lines()` devuelve las líneas validadas del pedido; no interviene en la validación del cupón.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -1732,7 +1736,7 @@
             ]
           },
           {
-            "text": "El método `discountFor` en DiscountService (id:E4, líneas:21-66) utiliza el servicio CouponValidator para calcular descuentos (id:E2).",
+            "text": "`DiscountService::discountFor()` suma al descuento del pedido el porcentaje que `CouponValidator::percentFor()` devuelve para su código de cupón.",
             "type": "INFERENCE",
             "status": "current",
             "verification": "cited",
@@ -1826,6 +1830,10 @@
         {
           "by": "agent:claude-sonnet-5-5",
           "date": "2026-10-30"
+        },
+        {
+          "by": "human:cristina-rodriguez",
+          "date": "2026-12-07"
         }
       ]
     },

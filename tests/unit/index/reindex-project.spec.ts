@@ -274,6 +274,36 @@ describe('reindex project', () => {
     }
   });
 
+  it('A stored root already resolved through a linked allowed root is accepted', async () => {
+    // Arrange: the allowed root is a symbolic link (macOS `/var` → `/private/var`); the stored root
+    // is the real path that indexing saved, so it is lexically outside the unresolved root.
+    const linkedRoot = path.resolve('/var/repos');
+    const realRoot = path.resolve('/private/var/repos');
+    const storedRoot = path.resolve('/private/var/repos/acme-shop');
+    const w = world({ project: { rootPath: storedRoot }, realPaths: new Map([[linkedRoot, realRoot]]) });
+
+    // Act
+    await reindexProject(w.deps, input({ allowedRoot: linkedRoot }));
+
+    // Assert
+    expect(w.log).toContain(`readFiles ${storedRoot}`);
+  });
+
+  it('A stored root outside both the allowed root and its real path is rejected', async () => {
+    // Arrange
+    const linkedRoot = path.resolve('/var/repos');
+    const realRoot = path.resolve('/private/var/repos');
+    const outside = path.resolve('/private/var/other/acme-shop');
+    const w = world({ project: { rootPath: outside }, realPaths: new Map([[linkedRoot, realRoot]]) });
+
+    // Act
+    const run = reindexProject(w.deps, input({ allowedRoot: linkedRoot }));
+
+    // Assert
+    await expect(run).rejects.toBeInstanceOf(ForbiddenPathError);
+    expect(w.log.filter((call) => call.startsWith('readFiles'))).toEqual([]);
+  });
+
   it('An allowed root that does not exist disables reindexing', async () => {
     // Arrange
     const w = world({ realPathError: (requested) => (requested === ROOT ? new NotAGitRepository(requested) : undefined) });

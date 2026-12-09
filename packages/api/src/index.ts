@@ -50,6 +50,8 @@ export {
   type ImpactUnknown,
 } from './schemas/impact.js';
 export { registerImpactRoute, type ImpactRouteOptions } from './routes/impact.js';
+export { projectParamsSchema, projectResponseSchema, type ProjectParams, type ProjectResponse } from './schemas/project.js';
+export { PROJECT_DOMAIN_ERRORS, registerProjectRoute, toPublicProject } from './routes/project.js';
 export {
   reindexBodySchema,
   reindexParamsSchema,

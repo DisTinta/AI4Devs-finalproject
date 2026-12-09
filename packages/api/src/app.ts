@@ -8,6 +8,7 @@ import { installZodCompilers } from './plugins/zod-compiler.js';
 import { registerAskRoute } from './routes/ask.js';
 import { registerHealthRoute } from './routes/health.js';
 import { registerImpactRoute } from './routes/impact.js';
+import { registerProjectRoute } from './routes/project.js';
 import { registerReindexRoute } from './routes/reindex.js';
 
 /** Largest request body accepted, in bytes (64 KiB). */
@@ -122,6 +123,7 @@ export async function buildApp(deps: AppDeps, options: AppOptions): Promise<Fast
   await registerOpenApi(app);
   await registerRateLimit(app, options.rateLimit);
   registerHealthRoute(app);
+  registerProjectRoute(app);
   registerAskRoute(app, { explain: options.explain });
   registerImpactRoute(app, { impact: options.impact });
   registerReindexRoute(app, { reindex: options.reindex });

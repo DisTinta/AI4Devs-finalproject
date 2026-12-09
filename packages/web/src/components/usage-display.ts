@@ -34,14 +34,20 @@ export function formatTokens(inputTokens: number, outputTokens: number): string 
 /**
  * Writes the baseline line: the raw-context tokens as a count against the input tokens as a bare number
  * («41 200 tokens sin selección de contexto → 4 000 con CODEMIND»). It compares only the input, as the
- * API's savings do (design D2).
+ * API's savings do (design D2). A cache hit sends no token, and comparing the baseline with that 0 would
+ * read as a saving of the context selection: its line says the answer came from the cache instead
+ * (final-delivery review).
  *
  * @param baselineTokens - The tokens of the naive baseline.
  * @param inputTokens - The input tokens of the whole answer.
+ * @param cacheHit - Whether the answer was served from the cache.
  * @returns The written line.
  */
-export function baselineLine(baselineTokens: number, inputTokens: number): string {
-  return `${formatCount(baselineTokens, 'token', 'tokens')} sin selección de contexto → ${groupDigits(inputTokens)} con CODEMIND`;
+export function baselineLine(baselineTokens: number, inputTokens: number, cacheHit = false): string {
+  const baseline = `${formatCount(baselineTokens, 'token', 'tokens')} sin selección de contexto`;
+  return cacheHit
+    ? `${baseline}; esta consulta se sirvió desde la caché, sin llamar al modelo`
+    : `${baseline} → ${groupDigits(inputTokens)} con CODEMIND`;
 }
 
 /**
@@ -96,7 +102,7 @@ export function formatLatency(latencyMs: number): string {
 
 /** The savings badge of the usage panel: its whole text and whether it is a saving. */
 export interface SavingsBadge {
-  /** «ahorro <savings> % vs bruto», or «sin ahorro vs bruto». */
+  /** «ahorro <savings> % vs bruto», or «sin ahorro vs bruto»; on a cache hit, followed by « en la respuesta original». */
   text: string;
   /** `true` for a saving (the success colours), `false` otherwise (the muted colours). */
   saving: boolean;
@@ -108,10 +114,16 @@ export interface SavingsBadge {
  * negative saving is never shown as a saving. The decision uses the rounded value, so no badge reads
  * «ahorro 0 %».
  *
+ * On a cache hit the API sends the savings of the stored answer, so the badge says they are its own.
+ *
  * @param savingsPct - The percentage saved against the baseline, as the API sent it.
+ * @param cacheHit - Whether the answer was served from the cache.
  * @returns The badge's text and whether it is a saving.
  */
-export function savingsBadge(savingsPct: number): SavingsBadge {
+export function savingsBadge(savingsPct: number, cacheHit = false): SavingsBadge {
   const rounded = Math.round(savingsPct * 10) / 10;
-  return rounded > 0 ? { text: `ahorro ${String(rounded)} % vs bruto`, saving: true } : { text: 'sin ahorro vs bruto', saving: false };
+  const suffix = cacheHit ? ' en la respuesta original' : '';
+  return rounded > 0
+    ? { text: `ahorro ${String(rounded)} % vs bruto${suffix}`, saving: true }
+    : { text: `sin ahorro vs bruto${suffix}`, saving: false };
 }

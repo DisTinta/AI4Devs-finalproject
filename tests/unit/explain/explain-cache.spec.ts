@@ -95,7 +95,7 @@ describe('Requirement: Answer cache', () => {
           outputTokens: 0,
           baselineTokens: 40000,
           baselineEstimator: 'chars-div-4',
-          savingsPct: 100,
+          savingsPct: 90,
           costUsd: 0,
           latencyMs: latency,
           cacheHit: true,

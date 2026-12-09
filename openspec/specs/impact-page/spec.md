@@ -34,15 +34,16 @@ Screen 3.
   proyecto» comes after the main landmark and holds a link «Volver a las preguntas» whose target is
   `/p/a794456d-6d1b-5b55-a360-13fec83dc7bc`; and the double recorded no request
 
-#### Scenario: Screen 3 of a project outside the sample constant is shown by its id and leads back
+#### Scenario: Screen 3 of a project outside the sample constant that the API cannot describe is shown by its id and leads back
 
 - **GIVEN** the routes of the web client mounted in a memory router, and `fetch` replaced by a double
-  that records every request and never answers
+  that records every request and answers `500` with a body that is not the API's
 - **WHEN** the initial path is `/p/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f/impact` and the person activates
   the link «Volver a las preguntas» with a pointer
 - **THEN** before the click the level-1 heading is «0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f» and the banner
   shows no text «aristas»; after it the path is `/p/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f`, the field
-  «Pregunta» of Screen 2 is shown and there is no field «Cambio»; and the double recorded no request
+  «Pregunta» of Screen 2 is shown and there is no field «Cambio»; and the only requests recorded are
+  the two lookups `GET /api/projects/0b5c7f2e-1d3a-4e6b-8f90-1a2b3c4d5e6f`, one per screen
 
 #### Scenario: Another project's Screen 3 starts empty
 

@@ -60,7 +60,6 @@ describe('compareGolden', () => {
         outputTokens: 0,
         costUsd: 0,
         latencyMs: 3,
-        savingsPct: 100,
         generation: { inputTokens: 0, outputTokens: 0, costUsd: 0 },
       },
       confidence: 0.31,
